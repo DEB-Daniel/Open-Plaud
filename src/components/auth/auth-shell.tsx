@@ -31,7 +31,7 @@ export function AuthShell({
             <header className="flex shrink-0 items-center px-5 py-3 sm:px-10 sm:py-8">
                 <Link
                     href="/"
-                    aria-label="Riffado"
+                    aria-label="Open Plaud"
                     className="rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
                 >
                     <LogoWordmark className="h-5 w-auto text-strong" />

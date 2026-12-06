@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  *
  * Onboarding A: a new account lands on the first-run screen with no
- * onboarding dialog, gets a "Welcome to Riffado, {first name}" toast once,
+ * onboarding dialog, gets a "Welcome to Open Plaud, {first name}" toast once,
  * and sees one line naming the transcription it will use.
  */
 
@@ -180,7 +180,9 @@ describe("Welcome toast after sign-up", () => {
         await act(async () => {});
 
         expect(toast.success).toHaveBeenCalledTimes(1);
-        expect(toast.success).toHaveBeenCalledWith("Welcome to Riffado, Maya");
+        expect(toast.success).toHaveBeenCalledWith(
+            "Welcome to Open Plaud, Maya",
+        );
         expect(window.location.search).toBe("");
 
         rerender(workstationTree());
@@ -196,9 +198,9 @@ describe("Welcome toast after sign-up", () => {
     });
 
     it("falls back when the account has no name", () => {
-        expect(welcomeMessage(null)).toBe("Welcome to Riffado");
-        expect(welcomeMessage("  ")).toBe("Welcome to Riffado");
-        expect(welcomeMessage("Maya Reed")).toBe("Welcome to Riffado, Maya");
+        expect(welcomeMessage(null)).toBe("Welcome to Open Plaud");
+        expect(welcomeMessage("  ")).toBe("Welcome to Open Plaud");
+        expect(welcomeMessage("Maya Reed")).toBe("Welcome to Open Plaud, Maya");
     });
 });
 

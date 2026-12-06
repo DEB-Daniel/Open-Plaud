@@ -124,7 +124,7 @@ export function LoginForm({
 
     return (
         <>
-            <AuthHeading title="Sign in to Riffado" />
+            <AuthHeading title="Sign in to Open Plaud" />
             <form
                 onSubmit={handleSubmit}
                 noValidate

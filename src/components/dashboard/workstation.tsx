@@ -920,10 +920,10 @@ export function Workstation({
     );
 }
 
-/** The one-time greeting after sign-up: "Welcome to Riffado, Maya". */
+/** The one-time greeting after sign-up: "Welcome to Open Plaud, Maya". */
 export function welcomeMessage(userName: string | null): string {
     const firstName = userName?.trim().split(/\s+/)[0];
     return firstName
-        ? `Welcome to Riffado, ${firstName}`
-        : "Welcome to Riffado";
+        ? `Welcome to Open Plaud, ${firstName}`
+        : "Welcome to Open Plaud";
 }

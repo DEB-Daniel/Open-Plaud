@@ -46,12 +46,12 @@ export const metadata: Metadata = {
     // self-host deployments override it at runtime via env.
     metadataBase: new URL(env.APP_URL ?? "https://riffado.com"),
     title: {
-        default: "Riffado — Open-source AI transcription for voice recorders",
-        template: "%s · Riffado",
+        default: "Open Plaud",
+        template: "%s · Open Plaud",
     },
     description:
         "Open-source transcription for the voice recorder you already own. Choose your AI, own your transcripts, deploy where you want. Currently supports the Plaud Note family: Note, Note Pro, and NotePin.",
-    applicationName: "Riffado",
+    applicationName: "Open Plaud",
     manifest: "/manifest.webmanifest",
     openGraph: {
         type: "website",
@@ -72,7 +72,7 @@ export const metadata: Metadata = {
     },
     appleWebApp: {
         capable: true,
-        title: "Riffado",
+        title: "Open Plaud",
         statusBarStyle: "black-translucent",
     },
 };
