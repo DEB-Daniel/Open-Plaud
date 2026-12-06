@@ -52,6 +52,14 @@ Ab jetzt synchronisiert Open Plaud alle 5 Minuten im Hintergrund, auch ohne geö
 - **Alles neu exportieren:** `.open-plaud-export.json` löschen.
 - Im Papierkorb von Plaud liegende oder in Open Plaud gelöschte Aufnahmen werden nicht exportiert.
 
+## Ordner aus Plaud
+
+Liegt eine Aufnahme in der Plaud-App in einem Ordner, kommt die MP3 in einen gleichnamigen Ordner, zum Beispiel `Plaud-Export\KI-Systeme\2026-11-03_10-15.mp3`. Aufnahmen ohne Plaud-Ordner sortiert der Kalender ein, falls eingerichtet, sonst bleiben sie im Hauptordner.
+
+Verschiebst du eine Aufnahme in Plaud in einen anderen Ordner, zieht die MP3 beim nächsten Sync mit. Das gilt nur, solange sie noch dort liegt, wo Open Plaud sie hingelegt hat. Dateien, die du selbst verschoben, umbenannt oder gelöscht hast, fasst Open Plaud nie an.
+
+Das funktioniert mit Plaud-Konten, die auf Plaud 4.0 umgestellt sind (aktuelle App).
+
 ## Nach Kalender sortieren
 
 Mit deinem Kalender landet jede Aufnahme, die während eines Termins entsteht, in einem Ordner mit dem Namen des Termins:
@@ -68,7 +76,7 @@ Plaud-Export\
 
 - **Zuordnung:** Eine Aufnahme gehört zu dem Termin, mit dem sie sich am längsten überschneidet. Die Überschneidung muss mindestens die Hälfte der Aufnahme oder die Hälfte des Termins abdecken. Wer fünf Minuten früher startet oder später einsteigt, landet also trotzdem im richtigen Ordner.
 - **Kalenderarten:** Serientermine, ausgefallene und verschobene Einzeltermine werden berücksichtigt. Ganztägige Termine werden ignoriert.
-- **Nachträglich:** Trägst du einen Termin erst später ein oder richtest den Kalender erst nach dem ersten Export ein, wandern die passenden MP3s beim nächsten Sync aus dem Hauptordner in den Fach-Ordner. Dateien, die schon in einem Unterordner liegen, werden nie verschoben.
+- **Nachträglich:** Trägst du einen Termin erst später ein oder richtest den Kalender erst nach dem ersten Export ein, wandern die passenden MP3s beim nächsten Sync in den Fach-Ordner. Ein Plaud-Ordner hat immer Vorrang vor dem Kalender.
 
 ### iCal-Adresse aus Google Kalender holen
 

@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
     type CalendarEvent,
-    calendarFolderName,
     clearCalendarCache,
     loadCalendarEvents,
     matchCalendarEvent,
     parseCalendarEvents,
+    safeFolderName,
 } from "@/lib/audio-export/calendar";
 import { LECTURE_ICS } from "./fixtures";
 
@@ -147,26 +147,26 @@ describe("matchCalendarEvent", () => {
     });
 });
 
-describe("calendarFolderName", () => {
+describe("safeFolderName", () => {
     it("keeps a normal title", () => {
-        expect(calendarFolderName("Analysis 1")).toBe("Analysis 1");
+        expect(safeFolderName("Analysis 1")).toBe("Analysis 1");
     });
 
     it("replaces characters Windows forbids", () => {
-        expect(calendarFolderName('Lineare Algebra: Übung "A/B" ')).toBe(
+        expect(safeFolderName('Lineare Algebra: Übung "A/B" ')).toBe(
             "Lineare Algebra Übung A B",
         );
     });
 
     it("guards reserved names, dots and empty titles", () => {
-        expect(calendarFolderName("CON")).toBe("CON_");
-        expect(calendarFolderName("Analysis...")).toBe("Analysis");
-        expect(calendarFolderName("..")).toBeUndefined();
-        expect(calendarFolderName(" ?* ")).toBeUndefined();
+        expect(safeFolderName("CON")).toBe("CON_");
+        expect(safeFolderName("Analysis...")).toBe("Analysis");
+        expect(safeFolderName("..")).toBeUndefined();
+        expect(safeFolderName(" ?* ")).toBeUndefined();
     });
 
     it("caps the length", () => {
-        expect(calendarFolderName("x".repeat(200))?.length).toBe(80);
+        expect(safeFolderName("x".repeat(200))?.length).toBe(80);
     });
 });
 
@@ -200,12 +200,27 @@ describe("loadCalendarEvents", () => {
         );
         const second = await loadCalendarEvents(urls, WINDOW, "Europe/Berlin");
 
-        expect(first.length).toBe(10);
-        expect(second.length).toBe(10);
+        expect(first.events.length).toBe(10);
+        expect(first.complete).toBe(false);
+        expect(second.events.length).toBe(10);
+        expect(second.complete).toBe(false);
         expect(fetchMock).toHaveBeenCalledTimes(3);
         const logged = errorSpy.mock.calls.flat().join(" ");
         expect(logged).toContain("calendar 2 of 2 failed: HTTP 404");
         expect(logged).toContain("<url>");
         expect(logged).not.toContain("private-secret");
+    });
+
+    it("reports complete when every feed loads", async () => {
+        fetchMock.mockResolvedValue(new Response(LECTURE_ICS));
+
+        const loaded = await loadCalendarEvents(
+            ["https://calendar.example/private-ok/basic.ics"],
+            WINDOW,
+            "Europe/Berlin",
+        );
+
+        expect(loaded.complete).toBe(true);
+        expect(loaded.events.length).toBe(10);
     });
 });

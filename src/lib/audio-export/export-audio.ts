@@ -14,9 +14,9 @@ import { db } from "@/db";
 import { recordings } from "@/db/schema";
 import { sniffAudio } from "@/lib/audio/sniff";
 import {
-    calendarFolderName,
     loadCalendarEvents,
     matchCalendarEvent,
+    safeFolderName,
 } from "@/lib/audio-export/calendar";
 import { decryptText } from "@/lib/encryption/fields";
 import { env } from "@/lib/env";
@@ -183,16 +183,38 @@ async function fileExists(path: string): Promise<boolean> {
 }
 
 /**
+ * Plaud folder per Plaud file id ("" when the recording is in no folder).
+ * `undefined` means the account has no folders (legacy API); `null` means
+ * the folders could not be read this time, so no file is moved because of
+ * them.
+ */
+export type PlaudFolders = ReadonlyMap<string, string> | null | undefined;
+
+type ExportRow = {
+    id: string;
+    plaudFileId: string;
+    filename: string;
+    startTime: Date;
+    endTime: Date;
+    timezone: number | null;
+    zonemins: number | null;
+    storagePath: string;
+    plaudVersion: string;
+};
+
+/**
  * Write an MP3 of each of the user's recordings that is missing from the
  * export folder or changed on Plaud since it was exported. The manifest maps
  * recording ids to files, so a file the user moves away is not exported again.
  *
- * With calendar feeds configured, a recording that overlaps an event goes
- * into a subfolder named after it, and a file that was exported into the
- * top level before a matching event existed is moved there.
+ * Each recording belongs in a subfolder named after its Plaud folder, else
+ * after the calendar event it overlaps (with calendar feeds configured), else
+ * in the top level. A file that still sits where the export put it moves when
+ * that target changes; files the user moved or deleted are never touched.
  */
 export async function exportRecordingsForUser(
     userId: string,
+    plaudFolders?: PlaudFolders,
 ): Promise<AudioExportResult> {
     const result: AudioExportResult = { exported: 0, moved: 0, failed: 0 };
     const dir = env.AUDIO_EXPORT_DIR;
@@ -206,9 +228,10 @@ export async function exportRecordingsForUser(
             `${JSON.stringify(manifest, null, 2)}\n`,
         );
 
-    const rows = await db
+    const rows: ExportRow[] = await db
         .select({
             id: recordings.id,
+            plaudFileId: recordings.plaudFileId,
             filename: recordings.filename,
             startTime: recordings.startTime,
             endTime: recordings.endTime,
@@ -226,43 +249,45 @@ export async function exportRecordingsForUser(
             ),
         )
         .orderBy(asc(recordings.startTime));
+    if (rows.length === 0) return result;
 
     const calendarUrls = env.AUDIO_EXPORT_CALENDAR_URLS;
-    const pending = rows.filter(
-        (row) => manifest.entries[row.id]?.plaudVersion !== row.plaudVersion,
-    );
-    const unsorted =
-        calendarUrls.length > 0
-            ? rows.filter((row) => {
-                  const entry = manifest.entries[row.id];
-                  return entry && !entry.file.includes("/");
-              })
-            : [];
-    if (pending.length === 0 && unsorted.length === 0) return result;
-
-    const toClassify = [...pending, ...unsorted];
-    const events =
+    const calendar =
         calendarUrls.length > 0
             ? await loadCalendarEvents(
                   calendarUrls,
                   {
                       from: new Date(
-                          Math.min(...toClassify.map((r) => +r.startTime)) -
-                              DAY_MS,
+                          Math.min(...rows.map((r) => +r.startTime)) - DAY_MS,
                       ),
                       to: new Date(
-                          Math.max(...toClassify.map((r) => +r.endTime)) +
-                              DAY_MS,
+                          Math.max(...rows.map((r) => +r.endTime)) + DAY_MS,
                       ),
                   },
                   env.AUDIO_EXPORT_TIMEZONE,
               )
-            : [];
-    const folderFor = (row: (typeof rows)[number]): string => {
-        const event = matchCalendarEvent(events, row.startTime, row.endTime);
-        return (event && calendarFolderName(event.title)) ?? "";
+            : { events: [], complete: true };
+
+    const calendarFolderFor = (row: ExportRow): string => {
+        const event = matchCalendarEvent(
+            calendar.events,
+            row.startTime,
+            row.endTime,
+        );
+        return (event && safeFolderName(event.title)) ?? "";
     };
-    const baseNameFor = (row: (typeof rows)[number]): string =>
+    /** Where the file belongs, or undefined when that is unknown right now. */
+    const targetFolderFor = (row: ExportRow): string | undefined => {
+        const plaudFolder =
+            plaudFolders === undefined
+                ? ""
+                : plaudFolders?.get(row.plaudFileId);
+        if (plaudFolder) return safeFolderName(plaudFolder) ?? "";
+        if (plaudFolder === undefined) return undefined;
+        if (!calendar.complete) return undefined;
+        return calendarFolderFor(row);
+    };
+    const baseNameFor = (row: ExportRow): string =>
         formatExportBaseName(row.startTime, {
             timeZone: env.AUDIO_EXPORT_TIMEZONE,
             offsetMinutes: recordingOffsetMinutes(row.timezone, row.zonemins),
@@ -290,20 +315,22 @@ export async function exportRecordingsForUser(
         return names;
     };
 
-    for (const row of unsorted) {
-        const folder = folderFor(row);
+    for (const row of rows) {
         const entry = manifest.entries[row.id];
-        if (!folder || !entry) continue;
+        if (!entry) continue;
+        const target = targetFolderFor(row);
+        const current = splitExportPath(entry.file);
+        if (target === undefined || target === current.folder) continue;
         try {
             const from = join(dir, entry.file);
             if (!(await fileExists(from))) continue;
-            const taken = await takenIn(folder);
+            const taken = await takenIn(target);
             const name = allocateExportName(baseNameFor(row), taken);
-            await mkdir(join(dir, folder), { recursive: true });
-            await rename(from, join(dir, folder, name));
+            await mkdir(join(dir, target), { recursive: true });
+            await rename(from, join(dir, target, name));
             taken.add(name);
-            (await takenIn("")).delete(entry.file);
-            entry.file = `${folder}/${name}`;
+            (await takenIn(current.folder)).delete(current.name);
+            entry.file = target ? `${target}/${name}` : name;
             await saveManifest();
             result.moved++;
         } catch (error) {
@@ -315,6 +342,9 @@ export async function exportRecordingsForUser(
         }
     }
 
+    const pending = rows.filter(
+        (row) => manifest.entries[row.id]?.plaudVersion !== row.plaudVersion,
+    );
     if (pending.length === 0) return result;
     const storage = await createUserStorageProvider(userId);
 
@@ -323,7 +353,7 @@ export async function exportRecordingsForUser(
             const baseName = baseNameFor(row);
             let file = manifest.entries[row.id]?.file;
             if (!file) {
-                const folder = folderFor(row);
+                const folder = targetFolderFor(row) ?? calendarFolderFor(row);
                 const name = allocateExportName(
                     baseName,
                     await takenIn(folder),
@@ -363,16 +393,18 @@ export async function exportRecordingsForUser(
     return result;
 }
 
-const queuedUsers = new Set<string>();
+const queuedUsers = new Map<string, PlaudFolders>();
 let draining: Promise<void> | null = null;
 
 async function drainQueue(): Promise<void> {
     while (queuedUsers.size > 0) {
-        const [userId] = queuedUsers;
+        const [[userId, plaudFolders]] = queuedUsers;
         queuedUsers.delete(userId);
         try {
-            const { exported, moved, failed } =
-                await exportRecordingsForUser(userId);
+            const { exported, moved, failed } = await exportRecordingsForUser(
+                userId,
+                plaudFolders,
+            );
             if (exported > 0 || moved > 0 || failed > 0) {
                 console.log(
                     `[audio-export] exported=${exported} moved=${moved} failed=${failed}`,
@@ -395,12 +427,16 @@ function startDrain(): void {
 }
 
 /**
- * Queue an export run for the user in the background. Runs are serialized
- * process-wide because all users share one manifest. No-op when disabled.
+ * Queue an export run for the user in the background, with the Plaud folders
+ * the sync just listed. Runs are serialized process-wide because all users
+ * share one manifest. No-op when disabled.
  */
-export function scheduleAudioExport(userId: string): void {
+export function scheduleAudioExport(
+    userId: string,
+    plaudFolders?: PlaudFolders,
+): void {
     if (!isAudioExportEnabled()) return;
-    queuedUsers.add(userId);
+    queuedUsers.set(userId, plaudFolders);
     if (!draining) startDrain();
 }
 

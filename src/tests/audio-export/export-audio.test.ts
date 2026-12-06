@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => ({
     },
     rows: [] as Array<{
         id: string;
+        plaudFileId: string;
         filename: string;
         startTime: Date;
         endTime: Date;
@@ -155,6 +156,7 @@ describe("exportRecordingsForUser", () => {
         mocks.rows = [
             {
                 id: "rec-a",
+                plaudFileId: "p-a",
                 filename: "enc:Analysis 1",
                 startTime: new Date("2026-10-12T08:15:00Z"),
                 endTime: new Date(
@@ -167,6 +169,7 @@ describe("exportRecordingsForUser", () => {
             },
             {
                 id: "rec-b",
+                plaudFileId: "p-b",
                 filename: "Lineare Algebra",
                 startTime: new Date("2026-10-12T08:15:30Z"),
                 endTime: new Date(
@@ -179,6 +182,7 @@ describe("exportRecordingsForUser", () => {
             },
             {
                 id: "rec-c",
+                plaudFileId: "p-c",
                 filename: "broken",
                 startTime: new Date("2026-10-13T12:00:00Z"),
                 endTime: new Date(
@@ -405,6 +409,134 @@ describe("exportRecordingsForUser", () => {
             expect(
                 (await readdir(dir)).filter((n) => n.endsWith(".mp3")),
             ).toHaveLength(3);
+        });
+    });
+
+    describe("with Plaud folders", () => {
+        const folders = (entries: Record<string, string>) =>
+            new Map(Object.entries(entries));
+        const tree = async (): Promise<string[]> => {
+            const out: string[] = [];
+            for (const name of (await readdir(dir)).sort()) {
+                if (name.endsWith(".json")) continue;
+                if (name.endsWith(".mp3")) out.push(name);
+                else {
+                    for (const inner of (
+                        await readdir(join(dir, name))
+                    ).sort()) {
+                        out.push(`${name}/${inner}`);
+                    }
+                }
+            }
+            return out;
+        };
+
+        afterEach(() => {
+            mocks.env.AUDIO_EXPORT_CALENDAR_URLS = [];
+            vi.unstubAllGlobals();
+        });
+
+        it("uses the Plaud folder first, then the calendar, then the top level", async () => {
+            clearCalendarCache();
+            mocks.env.AUDIO_EXPORT_CALENDAR_URLS = [
+                "https://calendar.example/private-y/basic.ics",
+            ];
+            vi.stubGlobal(
+                "fetch",
+                vi.fn(async () => new Response(LECTURE_ICS)),
+            );
+            mocks.rows.push({
+                ...mocks.rows[2],
+                id: "rec-d",
+                plaudFileId: "p-d",
+                startTime: new Date("2026-10-20T20:00:00Z"),
+                endTime: new Date("2026-10-20T21:00:00Z"),
+            });
+
+            const result = await exportRecordingsForUser(
+                "user-1",
+                folders({
+                    "p-a": "KI-Systeme",
+                    "p-b": "",
+                    "p-c": "IoT: Anwendungen",
+                    "p-d": "",
+                }),
+            );
+
+            expect(result).toEqual({ exported: 4, moved: 0, failed: 0 });
+            expect(await tree()).toEqual([
+                "2026-10-20_22-00.mp3",
+                "Analysis 1/2026-10-12_10-15.mp3",
+                "IoT Anwendungen/2026-10-13_14-00.mp3",
+                "KI-Systeme/2026-10-12_10-15.mp3",
+            ]);
+        });
+
+        it("follows a recording to its new Plaud folder unless the user moved the file", async () => {
+            await exportRecordingsForUser(
+                "user-1",
+                folders({ "p-a": "Alt", "p-b": "Alt", "p-c": "" }),
+            );
+            await rename(
+                join(dir, "Alt", "2026-10-12_10-15_2.mp3"),
+                join(dir, "meine-datei.mp3"),
+            );
+
+            const result = await exportRecordingsForUser(
+                "user-1",
+                folders({ "p-a": "Neu", "p-b": "Neu", "p-c": "Sonstiges" }),
+            );
+
+            expect(result).toEqual({ exported: 0, moved: 2, failed: 0 });
+            expect(await tree()).toEqual([
+                "Neu/2026-10-12_10-15.mp3",
+                "Sonstiges/2026-10-13_14-00.mp3",
+                "meine-datei.mp3",
+            ]);
+            const manifest = JSON.parse(
+                await readFile(join(dir, ".open-plaud-export.json"), "utf8"),
+            );
+            expect(manifest.entries["rec-b"].file).toBe(
+                "Alt/2026-10-12_10-15_2.mp3",
+            );
+        });
+
+        it("moves nothing when the folders are unknown", async () => {
+            await exportRecordingsForUser(
+                "user-1",
+                folders({ "p-a": "Alt", "p-b": "", "p-c": "" }),
+            );
+
+            expect(await exportRecordingsForUser("user-1", null)).toEqual({
+                exported: 0,
+                moved: 0,
+                failed: 0,
+            });
+            expect(
+                await exportRecordingsForUser(
+                    "user-1",
+                    folders({ "p-b": "Neu" }),
+                ),
+            ).toEqual({ exported: 0, moved: 1, failed: 0 });
+            expect(await tree()).toEqual([
+                "2026-10-13_14-00.mp3",
+                "Alt/2026-10-12_10-15.mp3",
+                "Neu/2026-10-12_10-15.mp3",
+            ]);
+        });
+
+        it("passes the folders from scheduleAudioExport", async () => {
+            scheduleAudioExport(
+                "user-1",
+                folders({ "p-a": "X", "p-b": "X", "p-c": "X" }),
+            );
+            await waitForAudioExportIdle();
+
+            expect(await tree()).toEqual([
+                "X/2026-10-12_10-15.mp3",
+                "X/2026-10-12_10-15_2.mp3",
+                "X/2026-10-13_14-00.mp3",
+            ]);
         });
     });
 });

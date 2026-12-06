@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { and, eq, isNull, ne, notInArray, or } from "drizzle-orm";
+import { and, count, eq, isNull, ne, notInArray, or } from "drizzle-orm";
 import { db } from "@/db";
 import {
     aiEnhancements,
@@ -10,7 +10,11 @@ import {
     users,
 } from "@/db/schema";
 import { sniffAudio } from "@/lib/audio/sniff";
-import { scheduleAudioExport } from "@/lib/audio-export/export-audio";
+import {
+    isAudioExportEnabled,
+    type PlaudFolders,
+    scheduleAudioExport,
+} from "@/lib/audio-export/export-audio";
 import { encryptText } from "@/lib/encryption/fields";
 import { isHostedLockedOut } from "@/lib/entitlements";
 import { env } from "@/lib/env";
@@ -338,6 +342,54 @@ async function loadPlaudContentGaps(
     }
 
     return { needsTranscript, needsSummary, hasPlaudTranscript };
+}
+
+/**
+ * Plaud folder per Plaud file id for the audio export. Plaud 4.0 lists every
+ * recording with its folder (the listing is cached on the client, so this
+ * costs no request); legacy accounts have no folders.
+ */
+async function listPlaudFolders(
+    plaudClient: Awaited<ReturnType<typeof createPlaudClient>>,
+): Promise<PlaudFolders> {
+    if (!plaudClient.usingPlaudV4) return undefined;
+    try {
+        const { data_file_list } = await plaudClient.getRecordings();
+        return new Map(
+            data_file_list.flatMap((r) =>
+                r.folder_name === undefined ? [] : [[r.id, r.folder_name]],
+            ),
+        );
+    } catch (error) {
+        console.error(
+            "[audio-export] could not list Plaud folders:",
+            error instanceof Error ? error.message : error,
+        );
+        return null;
+    }
+}
+
+/**
+ * True when Plaud lists more recordings than the user has synced, e.g. after
+ * an interrupted first sync left the oldest pages behind. Unknown totals
+ * count as caught up.
+ */
+async function hasUnsyncedPlaudRecordings(
+    userId: string,
+    plaudTotal: number | undefined,
+): Promise<boolean> {
+    if (!plaudTotal) return false;
+    const [row] = await db
+        .select({ value: count() })
+        .from(recordings)
+        .where(
+            and(
+                eq(recordings.userId, userId),
+                ne(recordings.deviceSn, "local"),
+                eq(recordings.isTrash, false),
+            ),
+        );
+    return (row?.value ?? 0) < plaudTotal;
 }
 
 async function hasUnseenPlaudContentGaps(
@@ -975,18 +1027,19 @@ async function runSyncRecordingsForUser(userId: string): Promise<SyncResult> {
             ) {
                 consecutiveEmptyPages++;
                 if (consecutiveEmptyPages >= 2) {
-                    if (context.importPlaudContent) {
-                        if (
-                            !(await hasUnseenPlaudContentGaps(
-                                userId,
-                                seenRecordingIds,
-                            ))
-                        ) {
-                            hasMore = false;
-                        }
-                    } else if (
-                        result.newRecordings === 0 &&
-                        result.updatedRecordings === 0
+                    const caughtUp = context.importPlaudContent
+                        ? !(await hasUnseenPlaudContentGaps(
+                              userId,
+                              seenRecordingIds,
+                          ))
+                        : result.newRecordings === 0 &&
+                          result.updatedRecordings === 0;
+                    if (
+                        caughtUp &&
+                        !(await hasUnsyncedPlaudRecordings(
+                            userId,
+                            recordingsResponse.data_file_total,
+                        ))
                     ) {
                         hasMore = false;
                     }
@@ -1026,7 +1079,9 @@ async function runSyncRecordingsForUser(userId: string): Promise<SyncResult> {
                 ),
             );
 
-        scheduleAudioExport(userId);
+        if (isAudioExportEnabled()) {
+            scheduleAudioExport(userId, await listPlaudFolders(plaudClient));
+        }
 
         if (
             context.emailNotifications &&

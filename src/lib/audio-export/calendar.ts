@@ -139,8 +139,8 @@ export function matchCalendarEvent(
     return best?.event;
 }
 
-/** A Windows-safe folder name for an event title, or undefined if none remains. */
-export function calendarFolderName(title: string): string | undefined {
+/** A Windows-safe folder name for a title, or undefined if none remains. */
+export function safeFolderName(title: string): string | undefined {
     let name = title
         .normalize("NFC")
         .replace(/[<>:"/\\|?*]/g, " ")
@@ -158,14 +158,16 @@ export function calendarFolderName(title: string): string | undefined {
 
 /**
  * Fetch and parse every calendar feed. A feed that fails is skipped with a
- * log line that names only its position, never its secret URL.
+ * log line that names only its position, never its secret URL; `complete`
+ * is false when any feed failed.
  */
 export async function loadCalendarEvents(
     urls: string[],
     window: TimeWindow,
     fallbackTimeZone?: string,
-): Promise<CalendarEvent[]> {
+): Promise<{ events: CalendarEvent[]; complete: boolean }> {
     const events: CalendarEvent[] = [];
+    let complete = true;
     for (const [index, url] of urls.entries()) {
         const label = `calendar ${index + 1} of ${urls.length}`;
         try {
@@ -179,6 +181,7 @@ export async function loadCalendarEvents(
                     console.error(
                         `[audio-export] ${label} failed: HTTP ${response.status}`,
                     );
+                    complete = false;
                     continue;
                 }
                 cached = { fetchedAt: Date.now(), ics: await response.text() };
@@ -188,6 +191,7 @@ export async function loadCalendarEvents(
                 ...parseCalendarEvents(cached.ics, window, fallbackTimeZone),
             );
         } catch (error) {
+            complete = false;
             const message =
                 error instanceof Error
                     ? `${error.name}: ${error.message}`
@@ -198,5 +202,5 @@ export async function loadCalendarEvents(
             );
         }
     }
-    return events;
+    return { events, complete };
 }

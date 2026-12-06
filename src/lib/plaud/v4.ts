@@ -89,7 +89,15 @@ export function mapPlaudV4Item(item: PlaudV4RecordingItem): PlaudRecording {
     const start = item.created_at_show_ms ?? 0;
     const duration = item.duration_ms ?? 0;
     const version = item.version_ms ?? item.updated_at_show_ms ?? start;
+    const folder = item.parent_folder;
+    const folderName =
+        folder === undefined
+            ? undefined
+            : folder === null || folder.system_folder_type
+              ? ""
+              : (folder.name ?? "").trim();
     return {
+        ...(folderName !== undefined ? { folder_name: folderName } : {}),
         id: plaudV4FileIdToRecordingId(item.file_id),
         filename: item.name ?? "",
         keywords: [],

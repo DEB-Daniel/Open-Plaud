@@ -37,6 +37,7 @@ export interface PlaudRecording {
     is_summary: boolean;
     source?: "v4"; // listed via /file-app/v4, see PlaudClient.hydrateRecording
     timezone_iana?: string; // v4 only: IANA zone `timezone` / `zonemins` came from
+    folder_name?: string; // v4 only: user folder the recording sits in, "" for none
 }
 
 // --- Plaud 4.0 file API (`/file-app/v4/...`), see src/lib/plaud/v4.ts ---
@@ -51,6 +52,11 @@ export interface PlaudV4RecordingItem {
     updated_at_show_ms?: number;
     status?: number;
     version_ms?: number;
+    parent_folder?: {
+        folder_id?: string;
+        name?: string;
+        system_folder_type?: number; // set on Plaud's own folders, e.g. "Recordings"
+    } | null;
 }
 
 export interface PlaudV4RecordingsResponse {
