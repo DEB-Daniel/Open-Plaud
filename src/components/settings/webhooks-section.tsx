@@ -55,7 +55,7 @@ export function WebhooksSection() {
         void confirm({
             title: "Delete this webhook?",
             description:
-                "Riffado stops posting to it right away. To use it again, add it again and copy the new signing secret into the app that receives it.",
+                "Open Plaud stops posting to it right away. To use it again, add it again and copy the new signing secret into the app that receives it.",
             confirmLabel: "Delete webhook",
             pendingLabel: "Deleting…",
             destructive: true,

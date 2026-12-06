@@ -153,7 +153,7 @@ export function SyncSection() {
                     {autoSyncEnabled && (
                         <SettingsRow
                             label="Every"
-                            description="How often Riffado checks"
+                            description="How often Open Plaud checks"
                             controlId="sync-interval"
                             control={
                                 <Select
@@ -190,7 +190,7 @@ export function SyncSection() {
                     {autoSyncEnabled && (
                         <ToggleRow
                             id="sync-on-mount"
-                            label="Sync when Riffado opens"
+                            label="Sync when Open Plaud opens"
                             description="Catches up as soon as you open the app"
                             checked={syncOnMount}
                             onCheckedChange={(checked) => {

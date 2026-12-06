@@ -406,7 +406,7 @@ describe("settings that can't do anything yet", () => {
         for (const label of [
             "Sync automatically",
             "Every",
-            "Sync when Riffado opens",
+            "Sync when Open Plaud opens",
             "Sync when you come back",
             "Sync notifications",
         ]) {
@@ -481,7 +481,7 @@ describe("about links", () => {
     it("keeps the source code and licence links on Settings", () => {
         renderSettings({ hash: "#recorders" });
         const lines = screen.getAllByRole("navigation", {
-            name: "About Riffado",
+            name: "About Open Plaud",
         });
         // Desktop sidebar and phone list (jsdom renders both).
         expect(lines).toHaveLength(2);

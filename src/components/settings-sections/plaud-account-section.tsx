@@ -120,7 +120,7 @@ export function PlaudAccountSection({
         return (
             <SettingsGroup
                 title="Sources"
-                description="New recordings reach Riffado from here"
+                description="New recordings reach Open Plaud from here"
             >
                 <div
                     className="squircle h-52 animate-pulse rounded-[var(--radius-card)] border border-border bg-surface"
@@ -144,7 +144,7 @@ export function PlaudAccountSection({
             title: "Disconnect Plaud account?",
             description: (
                 <p>
-                    Riffado stops syncing from {accountName}. Recordings you
+                    Open Plaud stops syncing from {accountName}. Recordings you
                     already have stay here.
                 </p>
             ),
@@ -169,7 +169,7 @@ export function PlaudAccountSection({
             title: "Switch Plaud account?",
             description: (
                 <p>
-                    Riffado unlinks {accountName} so you can sign in to a
+                    Open Plaud unlinks {accountName} so you can sign in to a
                     different Plaud account. Recordings you already have stay
                     here; new ones come from the new account.
                 </p>
@@ -218,7 +218,7 @@ export function PlaudAccountSection({
     return (
         <SettingsGroup
             title="Sources"
-            description="New recordings reach Riffado from here"
+            description="New recordings reach Open Plaud from here"
         >
             {info?.connected ? (
                 <SettingsCard

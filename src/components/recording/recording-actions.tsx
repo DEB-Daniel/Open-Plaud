@@ -316,7 +316,7 @@ export function confirmDeleteRecording(
                 <span className="font-medium text-strong">
                     {displayTitle(recording.filename)}
                 </span>
-                {extras} removed from Riffado.
+                {extras} removed from Open Plaud.
                 {fromPlaud
                     ? " A copy in your Plaud account stays there and won't sync back."
                     : " This can't be undone."}

@@ -166,7 +166,7 @@ export function EditProviderDialog({
             onOpenChange(false);
         } catch {
             setErrors({
-                form: "Couldn't reach Riffado. Check your connection, then try again",
+                form: "Couldn't reach Open Plaud. Check your connection, then try again",
             });
         } finally {
             setSaving(false);
@@ -179,7 +179,7 @@ export function EditProviderDialog({
             description: (
                 <>
                     <span className="font-medium text-strong">{name}</span> and
-                    its saved key are removed from Riffado.{" "}
+                    its saved key are removed from Open Plaud.{" "}
                     {providerRemovalCopy(
                         { ...provider, createdAt: new Date(0) },
                         known,
@@ -225,7 +225,8 @@ export function EditProviderDialog({
                     {legacyLocal && (
                         <InfoNote title="The hosted app can't reach it">
                             {name} runs on your own machine. Delete it and add a
-                            service with a public address, or self-host Riffado
+                            service with a public address, or self-host Open
+                            Plaud
                         </InfoNote>
                     )}
 
@@ -235,7 +236,7 @@ export function EditProviderDialog({
                         hint={
                             replacingKey
                                 ? undefined
-                                : "Riffado never shows a saved key. Replace it if you made a new one"
+                                : "Open Plaud never shows a saved key. Replace it if you made a new one"
                         }
                     >
                         {replacingKey ? (

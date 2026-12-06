@@ -66,7 +66,7 @@ if ($PSBoundParameters.ContainsKey("ExportDir") -or -not (Select-String -Path $e
 
 if ($NoStart) { exit 0 }
 
-Write-Host "Baue und starte Riffado (beim ersten Mal einige Minuten) ..."
+Write-Host "Baue und starte Open Plaud (beim ersten Mal einige Minuten) ..."
 docker compose -f docker-compose.yml -f docker-compose.fork.yml up -d --build
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
@@ -81,5 +81,5 @@ for ($i = 0; $i -lt 60; $i++) {
     } catch { }
     Start-Sleep -Seconds 5
 }
-Write-Host "Riffado antwortet noch nicht. Logs: docker compose logs app" -ForegroundColor Yellow
+Write-Host "Open Plaud antwortet noch nicht. Logs: docker logs open-plaud-app" -ForegroundColor Yellow
 exit 1

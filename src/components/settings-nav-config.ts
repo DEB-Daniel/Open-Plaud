@@ -46,7 +46,7 @@ const BASE_ITEMS: NavItem[] = [
         name: "Recorders",
         title: "Recorders",
         description:
-            "Where your recordings come from, and how often Riffado checks for new ones",
+            "Where your recordings come from, and how often Open Plaud checks for new ones",
         icon: Smartphone,
     },
     {

@@ -79,7 +79,7 @@ describe("UserMenu", () => {
             menu.getByRole("link", { name: "AGPL-3.0" }).getAttribute("href"),
         ).toBe("https://www.gnu.org/licenses/agpl-3.0.html");
         expect(
-            menu.getByText(`Riffado ${APP_VERSION}`).getAttribute("href"),
+            menu.getByText(`Open Plaud ${APP_VERSION}`).getAttribute("href"),
         ).toContain(`/releases/tag/v${APP_VERSION}`);
     });
 

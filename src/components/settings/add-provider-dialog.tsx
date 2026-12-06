@@ -148,7 +148,7 @@ export function AddProviderDialog({
             onOpenChange(false);
         } catch {
             setErrors({
-                form: "Couldn't reach Riffado. Check your connection, then try again",
+                form: "Couldn't reach Open Plaud. Check your connection, then try again",
             });
         } finally {
             setSaving(false);

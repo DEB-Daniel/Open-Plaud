@@ -165,7 +165,7 @@ export function ApiKeyDialog({
             onCreated(data.apiKey);
         } catch {
             setErrors({
-                form: "Couldn't reach Riffado. Check your connection, then try again",
+                form: "Couldn't reach Open Plaud. Check your connection, then try again",
             });
         } finally {
             setCreating(false);

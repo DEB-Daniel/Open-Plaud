@@ -132,7 +132,7 @@ export function PasteTokenView({
         >
             {isChina ? (
                 <p className="text-small text-subtle">
-                    The Riffado Connector doesn't cover China (plaud.cn)
+                    The Open Plaud Connector doesn't cover China (plaud.cn)
                     accounts, so paste a token from {webHost}.
                 </p>
             ) : (
@@ -302,7 +302,7 @@ export function PasteTokenView({
                         Don't copy the Authorization header from a{" "}
                         <span className="font-mono">/device/list</span> or{" "}
                         <span className="font-mono">/file/simple/web</span>{" "}
-                        request. That's a workspace token Riffado can't use.{" "}
+                        request. That's a workspace token Open Plaud can't use.{" "}
                         <a
                             href={WHY_ISSUE_URL}
                             target="_blank"

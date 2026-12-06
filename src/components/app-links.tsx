@@ -66,9 +66,9 @@ export function AppVersionLine({ className }: { className?: string }) {
                 target="_blank"
                 rel="noopener noreferrer"
                 className={linkClass}
-                aria-label={`Release notes for Riffado ${APP_VERSION}`}
+                aria-label={`Release notes for Open Plaud ${APP_VERSION}`}
             >
-                Riffado {APP_VERSION}
+                Open Plaud {APP_VERSION}
             </a>
             <span aria-hidden="true"> · </span>
             <a
@@ -97,7 +97,7 @@ export function AppLinksLine({
 }) {
     return (
         <nav
-            aria-label="About Riffado"
+            aria-label="About Open Plaud"
             className={cn(
                 "flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground select-none",
                 className,

@@ -1,6 +1,6 @@
 # Einrichtung des Forks unter Windows
 
-Riffado holt deine Aufnahmen aus der Plaud-Cloud und legt jede Aufnahme zusätzlich als MP3 in einen Ordner auf deinem PC. Dateiname ist die Startzeit, zum Beispiel `2026-10-12_10-15.mp3`. Diese Dateien kannst du direkt in NotebookLM hochladen oder lokal mit Whisper transkribieren.
+Open Plaud (dieser Fork von [Riffado](https://github.com/riffado/riffado)) holt deine Aufnahmen aus der Plaud-Cloud und legt jede Aufnahme zusätzlich als MP3 in einen Ordner auf deinem PC. Dateiname ist die Startzeit, zum Beispiel `2026-10-12_10-15.mp3`. Diese Dateien kannst du direkt in NotebookLM hochladen oder lokal mit Whisper transkribieren.
 
 ## Voraussetzungen
 
@@ -25,7 +25,7 @@ Das Skript
 
 - erzeugt beim ersten Lauf eine `.env` mit neuen Schlüsseln,
 - legt den Export-Ordner `Dokumente\Plaud-Export` an,
-- baut das Image und startet Riffado (beim ersten Mal 5 bis 10 Minuten).
+- baut das Image und startet Open Plaud (beim ersten Mal 5 bis 10 Minuten).
 
 Anderen Export-Ordner wählen, zum Beispiel einen Google-Drive-Ordner:
 
@@ -33,15 +33,15 @@ Anderen Export-Ordner wählen, zum Beispiel einen Google-Drive-Ordner:
 powershell -ExecutionPolicy Bypass -File scripts\fork-setup.ps1 -ExportDir "G:\Meine Ablage\Vorlesungen"
 ```
 
-## In Riffado anmelden
+## In Open Plaud anmelden
 
 1. <http://localhost:3000> öffnen und ein Konto anlegen. Das Konto existiert nur auf deinem PC.
 2. Plaud verbinden:
    - **E-Mail-Login bei Plaud:** E-Mail-Code wählen. Die Verbindung hält 30 Tage.
-   - **Google- oder Apple-Login bei Plaud:** „Sign in with Plaud“ mit dem Riffado Connector (Browser-Erweiterung) verwenden. Ab Connector 0.2.4 hält die Verbindung ebenfalls 30 Tage.
-3. Nach 30 Tagen meldet Riffado, dass du Plaud neu verbinden musst. Das ist eine Vorgabe von Plaud.
+   - **Google- oder Apple-Login bei Plaud:** „Sign in with Plaud“ mit dem Open Plaud Connector (Browser-Erweiterung, Ordner `DokumenteOpen-Plaud-Connector`) verwenden. Ab Connector 0.2.4 hält die Verbindung ebenfalls 30 Tage.
+3. Nach 30 Tagen meldet Open Plaud, dass du Plaud neu verbinden musst. Das ist eine Vorgabe von Plaud.
 
-Ab jetzt synchronisiert Riffado alle 5 Minuten im Hintergrund, auch ohne geöffneten Browser. Nach jedem Sync erscheinen neue Aufnahmen als MP3 im Export-Ordner. Beim ersten Sync werden alle vorhandenen Aufnahmen exportiert, das kann bei vielen Stunden Audio eine Weile dauern.
+Ab jetzt synchronisiert Open Plaud alle 5 Minuten im Hintergrund, auch ohne geöffneten Browser. Nach jedem Sync erscheinen neue Aufnahmen als MP3 im Export-Ordner. Beim ersten Sync werden alle vorhandenen Aufnahmen exportiert, das kann bei vielen Stunden Audio eine Weile dauern.
 
 ## Wie der Export funktioniert
 
@@ -50,7 +50,7 @@ Ab jetzt synchronisiert Riffado alle 5 Minuten im Hintergrund, auch ohne geöffn
 - **Format:** Mono-MP3 mit 64 kbit/s, etwa 29 MB pro Stunde. Liefert Plaud schon MP3, wird die Datei nicht neu codiert.
 - **Nur einmal:** Die Datei `.riffado-export.json` im Ordner merkt sich, was schon exportiert ist. Du kannst MP3s also verschieben oder löschen, sie kommen nicht wieder. Änderst du eine Aufnahme in Plaud, wird ihre Datei neu geschrieben.
 - **Alles neu exportieren:** `.riffado-export.json` löschen.
-- Im Papierkorb von Plaud liegende oder in Riffado gelöschte Aufnahmen werden nicht exportiert.
+- Im Papierkorb von Plaud liegende oder in Open Plaud gelöschte Aufnahmen werden nicht exportiert.
 
 ## Nach Kalender sortieren
 
@@ -99,9 +99,9 @@ Für Kalender im Samsung-Konto gibt es keine iCal-Adresse. Verschiebe die Vorles
 | Stoppen | `docker compose -f docker-compose.yml -f docker-compose.fork.yml down` |
 | Starten | `docker compose -f docker-compose.yml -f docker-compose.fork.yml up -d` |
 | Update auf neuen Stand | `git pull`, dann `scripts\fork-setup.ps1` erneut ausführen |
-| Logs ansehen | `docker compose logs -f app` |
+| Logs ansehen | `docker logs -f open-plaud-app` |
 
-Export-Meldungen erscheinen in den Logs als `[audio-export] exported=... moved=... failed=...`. Kann Riffado einen Kalender nicht abrufen, steht dort `calendar 1 of 1 failed`. Die Aufnahmen landen dann vorerst im Hauptordner und werden später einsortiert.
+Export-Meldungen erscheinen in den Logs als `[audio-export] exported=... moved=... failed=...`. Kann Open Plaud einen Kalender nicht abrufen, steht dort `calendar 1 of 1 failed`. Die Aufnahmen landen dann vorerst im Hauptordner und werden später einsortiert.
 
 `down` behält deine Daten. Lösche nie die Docker-Volumes (`down -v`), sonst sind Konto, Aufnahmen und Transkripte weg. Die MP3s im Export-Ordner bleiben in jedem Fall erhalten.
 

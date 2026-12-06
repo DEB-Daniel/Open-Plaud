@@ -119,7 +119,7 @@ export function WebhookEditorDialog({
         e.preventDefault();
         const found: FormErrors = {};
         if (!form.url.trim()) {
-            found.url = "Enter the address Riffado should post to";
+            found.url = "Enter the address Open Plaud should post to";
         }
         if (form.events.length === 0) {
             found.events = "Pick at least one event";
@@ -160,7 +160,7 @@ export function WebhookEditorDialog({
             }
         } catch {
             setErrors({
-                form: "Couldn't reach Riffado. Check your connection, then try again",
+                form: "Couldn't reach Open Plaud. Check your connection, then try again",
             });
         } finally {
             setIsSaving(false);
@@ -174,7 +174,7 @@ export function WebhookEditorDialog({
             title: "Delete this webhook?",
             description: (
                 <>
-                    Riffado stops posting to{" "}
+                    Open Plaud stops posting to{" "}
                     <span className="font-medium break-all text-strong">
                         {label}
                     </span>{" "}
@@ -256,7 +256,7 @@ export function WebhookEditorDialog({
                             title={
                                 editingWebhook ? "Edit webhook" : "Add webhook"
                             }
-                            description="Riffado posts to this address when something you pick happens"
+                            description="Open Plaud posts to this address when something you pick happens"
                         />
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
                             <Field

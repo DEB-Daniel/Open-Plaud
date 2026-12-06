@@ -166,7 +166,7 @@ function reconnectBody(
     endsOn: string | null | undefined,
 ): string {
     if (reason === "signed-out") {
-        return "Plaud ended the session Riffado was using. Sign in with the same account and syncing picks up where it stopped.";
+        return "Plaud ended the session Open Plaud was using. Sign in with the same account and syncing picks up where it stopped.";
     }
     if (reason === "ending-soon" && endsOn) {
         return `Your Plaud connection ends on ${endsOn}. Sign in with the same account to keep syncing.`;
@@ -253,7 +253,7 @@ function ConnectFlow({
         if (!bridge) {
             setFailure({
                 message:
-                    "Riffado Connector isn't answering. Reload this page and try again",
+                    "Open Plaud Connector isn't answering. Reload this page and try again",
             });
             return;
         }
@@ -359,11 +359,11 @@ function ConnectFlow({
 
     const steps: ConnectStep[] = hasConnector
         ? [
-              { title: "Riffado Connector added", state: "done" },
+              { title: "Open Plaud Connector added", state: "done" },
               {
                   title: "Sign in to Plaud as you usually do",
                   description:
-                      "Google, Apple or email. Riffado never sees your password",
+                      "Google, Apple or email. Open Plaud never sees your password",
                   state: waiting ? "working" : "todo",
               },
               {
@@ -374,15 +374,15 @@ function ConnectFlow({
           ]
         : [
               {
-                  title: "Add Riffado Connector to your browser",
+                  title: "Add Open Plaud Connector to your browser",
                   description:
-                      "A small extension for Chrome. It passes your Plaud sign-in to Riffado",
+                      "A small extension for Chrome. It passes your Plaud sign-in to Open Plaud",
                   state: "todo",
               },
               {
                   title: "Sign in to Plaud as you usually do",
                   description:
-                      "Google, Apple or email. Riffado never sees your password",
+                      "Google, Apple or email. Open Plaud never sees your password",
                   state: "todo",
               },
               {
@@ -404,7 +404,7 @@ function ConnectFlow({
                 >
                     Reload this page
                 </button>{" "}
-                so Riffado can find it
+                so Open Plaud can find it
             </>
         ) : (
             "Stays connected for up to 30 days. We'll ask you to sign in again after that"
@@ -448,7 +448,7 @@ function ConnectFlow({
                             rel="noopener noreferrer"
                             onClick={() => setInstallOpened(true)}
                         >
-                            Add Riffado Connector
+                            Add Open Plaud Connector
                         </a>
                     </Button>
                 ) : waiting ? (

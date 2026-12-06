@@ -135,7 +135,7 @@ describe("Phone menu drawer", () => {
                 .getAttribute("href"),
         ).toBe(APP_SOURCE_URL);
         expect(drawer.getByRole("button", { name: "Log out" })).not.toBeNull();
-        expect(drawer.getByText(`Riffado ${APP_VERSION}`)).not.toBeNull();
+        expect(drawer.getByText(`Open Plaud ${APP_VERSION}`)).not.toBeNull();
         expect(drawer.getByRole("link", { name: "AGPL-3.0" })).not.toBeNull();
         expect(drawer.queryByText("Admin dashboard")).toBeNull();
     });

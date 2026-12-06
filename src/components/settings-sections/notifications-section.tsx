@@ -165,7 +165,7 @@ export function NotificationsSection() {
     return (
         <SettingsGroup
             title="Notifications"
-            description="How Riffado tells you about new recordings and syncs"
+            description="How Open Plaud tells you about new recordings and syncs"
         >
             {isLoadingSettings ? (
                 <SettingsRowsSkeleton rows={5} />

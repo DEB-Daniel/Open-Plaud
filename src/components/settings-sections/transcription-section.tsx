@@ -443,7 +443,7 @@ export function TranscriptionSection({
                                 description={
                                     managed.available === false
                                         ? "Not part of your current plan. Resubscribe to use it again"
-                                        : "Included with your Riffado plan"
+                                        : "Included with your Open Plaud plan"
                                 }
                                 disabled={managed.available === false}
                                 onSelect={handleSelectProvider}

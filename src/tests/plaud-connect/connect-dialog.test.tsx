@@ -105,17 +105,17 @@ afterEach(() => {
 });
 
 describe("Connect Plaud dialog, connector", () => {
-    it("leads with three steps and Add Riffado Connector when not installed", () => {
+    it("leads with three steps and Add Open Plaud Connector when not installed", () => {
         renderDialog();
 
         expect(
             screen.getByRole("heading", { name: "Connect your Plaud account" }),
         ).not.toBeNull();
         expect(
-            screen.getByText("Add Riffado Connector to your browser"),
+            screen.getByText("Add Open Plaud Connector to your browser"),
         ).not.toBeNull();
         expect(
-            screen.getByRole("link", { name: "Add Riffado Connector" }),
+            screen.getByRole("link", { name: "Add Open Plaud Connector" }),
         ).not.toBeNull();
         expect(
             screen.getByText(/Stays connected for up to 30 days/),
@@ -128,7 +128,7 @@ describe("Connect Plaud dialog, connector", () => {
     it("offers a reload once the install page was opened", () => {
         renderDialog();
         fireEvent.click(
-            screen.getByRole("link", { name: "Add Riffado Connector" }),
+            screen.getByRole("link", { name: "Add Open Plaud Connector" }),
         );
         expect(
             screen.getByRole("button", { name: "Reload this page" }),
@@ -137,14 +137,14 @@ describe("Connect Plaud dialog, connector", () => {
 
     it("switches to the installed state when the connector appears", () => {
         renderDialog();
-        expect(screen.queryByText("Riffado Connector added")).toBeNull();
+        expect(screen.queryByText("Open Plaud Connector added")).toBeNull();
 
         installConnector(() => new Promise(() => {}));
         act(() => {
             window.dispatchEvent(new Event("focus"));
         });
 
-        expect(screen.getByText("Riffado Connector added")).not.toBeNull();
+        expect(screen.getByText("Open Plaud Connector added")).not.toBeNull();
         expect(
             screen.getByText(
                 "Up to 30 days with Connector 0.2.4 or newer; older versions about a day",

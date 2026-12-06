@@ -193,7 +193,7 @@ export function PromptManager() {
                 <SettingsRows>
                     <SettingsRow
                         label="Title prompt"
-                        description="Used when Riffado names a recording"
+                        description="Used when Open Plaud names a recording"
                         controlId="selected-prompt"
                         control={
                             <Select

@@ -156,7 +156,7 @@ function EmailNotSetUp() {
                     </h2>
                     <p className="text-dialog-body text-subtle">
                         Add your email provider's SMTP details to the server's
-                        environment, then restart Riffado
+                        environment, then restart Open Plaud
                     </p>
                 </div>
                 <ul className="flex flex-wrap gap-1.5">

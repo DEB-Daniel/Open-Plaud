@@ -1,6 +1,6 @@
 # Fork overlay: builds the app image from this repository (the published
-# image does not contain the audio export) and mirrors every synced
-# recording as MP3 into a host folder.
+# image does not contain the audio export), names the containers Open Plaud
+# and mirrors every synced recording as MP3 into a host folder.
 #
 # Usage:
 #   docker compose -f docker-compose.yml -f docker-compose.fork.yml up -d --build
@@ -8,11 +8,15 @@
 # Set AUDIO_EXPORT_HOST_DIR in .env to choose the host folder (default ./exports).
 
 services:
+  db:
+    container_name: open-plaud-db
+
   app:
     build:
       context: .
       dockerfile: Dockerfile
-    image: riffado:fork
+    image: open-plaud:fork
+    container_name: open-plaud-app
     environment:
       AUDIO_EXPORT_DIR: /app/exports
       AUDIO_EXPORT_TIMEZONE: ${AUDIO_EXPORT_TIMEZONE:-Europe/Berlin}
