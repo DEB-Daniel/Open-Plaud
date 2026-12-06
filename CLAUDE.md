@@ -32,7 +32,8 @@ Jede synchronisierte Aufnahme landet zusätzlich als MP3 in `AUDIO_EXPORT_DIR`, 
 
 - Windows 11, PowerShell 5.1, Docker Desktop.
 - Befehle für Daniel in PowerShell-5.1-Syntax angeben (kein `&&`, stattdessen `;`).
-- Betrieb per `docker compose -f docker-compose.yml -f docker-compose.fork.yml`, siehe `docs/FORK-SETUP.md`.
+- Betrieb per `docker compose -f docker-compose.yml -f docker-compose.fork.yml`, siehe `docs/FORK-SETUP.md`. Container `open-plaud-app` und `open-plaud-db`, Image `open-plaud:fork`.
+- Name: Sichtbar heißt alles „Open Plaud“ (App-Texte, Logo, Container, Connector-Erweiterung in `Dokumente\Open-Plaud-Connector`). Intern (Code, Kommentare, E-Mails, Landingpages, Lizenzhinweis) bleibt „Riffado“, damit Upstream-Merges einfach bleiben. Neue sichtbare Texte daher mit „Open Plaud“ schreiben.
 
 ## Build und Test
 
