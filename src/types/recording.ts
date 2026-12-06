@@ -21,6 +21,8 @@ export type Recording = Omit<RecordingQueryResult, "startTime"> & {
      * when never decoded; an empty array would be invalid (treat as null).
      */
     waveformPeaks?: number[] | null;
+    /** Plaud folder (decrypted), or null when the recording is in none. */
+    folder?: string | null;
 };
 
 // Helper to serialize a recording query result. Optional fields let
@@ -31,6 +33,7 @@ export function serializeRecording(
         hasTranscript?: boolean;
         hasSummary?: boolean;
         waveformPeaks?: number[] | null;
+        folder?: string | null;
     },
 ): Recording {
     return {
@@ -38,6 +41,7 @@ export function serializeRecording(
         startTime: recording.startTime.toISOString(),
         hasTranscript: flags?.hasTranscript ?? false,
         hasSummary: flags?.hasSummary ?? false,
+        folder: flags?.folder ?? null,
         // Empty arrays would be invalid per the field contract ("null
         // when never decoded"); collapse them to null at the
         // serialization boundary so consumers never have to special-case

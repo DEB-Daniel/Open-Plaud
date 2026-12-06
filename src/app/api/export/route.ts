@@ -87,6 +87,7 @@ export const GET = apiHandler(async (request: Request) => {
     const decryptedRecordings = userRecordings.map((r) => ({
         ...r,
         filename: decryptText(r.filename),
+        plaudFolder: decryptText(r.plaudFolder),
     }));
 
     // Format export data
@@ -102,6 +103,7 @@ export const GET = apiHandler(async (request: Request) => {
                     return {
                         id: recording.id,
                         filename: recording.filename,
+                        folder: recording.plaudFolder,
                         duration: recording.duration,
                         startTime: recording.startTime,
                         filesize: recording.filesize,

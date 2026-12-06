@@ -24,6 +24,7 @@ export const GET = apiHandler(async (request: Request) => {
         recordings: userRecordings.map((recording) => ({
             ...recording,
             filename: decryptText(recording.filename),
+            plaudFolder: decryptText(recording.plaudFolder),
         })),
     });
 });

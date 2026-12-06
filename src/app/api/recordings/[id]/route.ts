@@ -67,6 +67,7 @@ export const GET = apiHandler<IdContext>(async (request, context) => {
         recording: {
             ...recording,
             filename: decryptText(recording.filename),
+            plaudFolder: decryptText(recording.plaudFolder),
         },
         transcription: transcription
             ? { ...transcription, text: decryptText(transcription.text) }

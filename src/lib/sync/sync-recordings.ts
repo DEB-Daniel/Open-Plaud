@@ -15,7 +15,7 @@ import {
     type PlaudFolders,
     scheduleAudioExport,
 } from "@/lib/audio-export/export-audio";
-import { encryptText } from "@/lib/encryption/fields";
+import { decryptText, encryptText } from "@/lib/encryption/fields";
 import { isHostedLockedOut } from "@/lib/entitlements";
 import { env } from "@/lib/env";
 import { AppError, ErrorCode } from "@/lib/errors";
@@ -345,9 +345,9 @@ async function loadPlaudContentGaps(
 }
 
 /**
- * Plaud folder per Plaud file id for the audio export. Plaud 4.0 lists every
- * recording with its folder (the listing is cached on the client, so this
- * costs no request); legacy accounts have no folders.
+ * Plaud folder per Plaud file id. Plaud 4.0 lists every recording with its
+ * folder (the listing is cached on the client, so this costs no request);
+ * legacy accounts have no folders.
  */
 async function listPlaudFolders(
     plaudClient: Awaited<ReturnType<typeof createPlaudClient>>,
@@ -362,10 +362,53 @@ async function listPlaudFolders(
         );
     } catch (error) {
         console.error(
-            "[audio-export] could not list Plaud folders:",
+            "[sync] could not list Plaud folders:",
             error instanceof Error ? error.message : error,
         );
         return null;
+    }
+}
+
+/**
+ * Store each recording's Plaud folder (encrypted) where it changed.
+ * Recordings Plaud did not list keep their stored folder. Never throws.
+ */
+async function storePlaudFolders(
+    userId: string,
+    folders: ReadonlyMap<string, string>,
+): Promise<void> {
+    try {
+        const rows = await db
+            .select({
+                id: recordings.id,
+                plaudFileId: recordings.plaudFileId,
+                plaudFolder: recordings.plaudFolder,
+            })
+            .from(recordings)
+            .where(eq(recordings.userId, userId));
+        for (const row of rows) {
+            const listed = folders.get(row.plaudFileId);
+            if (listed === undefined) continue;
+            const next = listed || null;
+            const current = row.plaudFolder
+                ? decryptText(row.plaudFolder)
+                : null;
+            if (next === current) continue;
+            await db
+                .update(recordings)
+                .set({ plaudFolder: next ? encryptText(next) : null })
+                .where(
+                    and(
+                        eq(recordings.id, row.id),
+                        eq(recordings.userId, userId),
+                    ),
+                );
+        }
+    } catch (error) {
+        console.error(
+            "[sync] could not store Plaud folders:",
+            error instanceof Error ? error.message : error,
+        );
     }
 }
 
@@ -1079,8 +1122,10 @@ async function runSyncRecordingsForUser(userId: string): Promise<SyncResult> {
                 ),
             );
 
+        const plaudFolders = await listPlaudFolders(plaudClient);
+        if (plaudFolders) await storePlaudFolders(userId, plaudFolders);
         if (isAudioExportEnabled()) {
-            scheduleAudioExport(userId, await listPlaudFolders(plaudClient));
+            scheduleAudioExport(userId, plaudFolders);
         }
 
         if (

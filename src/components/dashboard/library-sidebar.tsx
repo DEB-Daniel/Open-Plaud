@@ -1,6 +1,6 @@
 "use client";
 
-import { Search, Settings, TextAlignStart, X } from "lucide-react";
+import { Folder, Search, Settings, TextAlignStart, X } from "lucide-react";
 import type * as React from "react";
 import { useId } from "react";
 import { UserMenu } from "@/components/dashboard/user-menu";
@@ -27,6 +27,11 @@ interface LibrarySidebarProps {
     searchRef: React.RefObject<HTMLInputElement | null>;
     /** Clears search and filters so the full library shows. */
     onShowLibrary: () => void;
+    /** Plaud folders with their recording counts, sorted for display. */
+    folders: LibraryFolder[];
+    /** The folder the list is narrowed to, or null for the whole library. */
+    selectedFolder: string | null;
+    onSelectFolder: (folder: string) => void;
     isAdmin: boolean;
     userEmail: string | null;
     userName: string | null;
@@ -62,24 +67,34 @@ const navStyles = {
     },
 } as const;
 
+/** A Plaud folder and how many recordings sit in it. */
+export interface LibraryFolder {
+    name: string;
+    count: number;
+}
+
 /** The Library entry with its recording count, hidden at zero. */
 export function LibraryNavItem({
     recordingCount,
     onClick,
     variant,
+    active = true,
 }: {
     recordingCount: number;
     onClick: () => void;
     variant: LibraryNavVariant;
+    /** False while the list is narrowed to a folder. */
+    active?: boolean;
 }) {
     const s = navStyles[variant];
     return (
         <button
             type="button"
             onClick={onClick}
-            aria-current="page"
+            aria-current={active ? "page" : undefined}
             className={cn(
-                "squircle flex items-center rounded-[var(--radius-control)] bg-accent text-left outline-none select-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+                "squircle flex items-center rounded-[var(--radius-control)] text-left outline-none select-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+                active ? "bg-accent" : "hover:bg-accent/60",
                 s.item,
             )}
         >
@@ -181,6 +196,90 @@ export function RecordersSection({
 }
 
 /**
+ * The user's Plaud folders, each narrowing the list to its recordings.
+ * Renders nothing when no recording sits in a folder.
+ */
+export function FoldersSection({
+    folders,
+    selectedFolder,
+    onSelectFolder,
+    variant,
+}: {
+    folders: LibraryFolder[];
+    selectedFolder: string | null;
+    onSelectFolder: (folder: string) => void;
+    variant: LibraryNavVariant;
+}) {
+    const headingId = useId();
+    if (folders.length === 0) return null;
+    const s = navStyles[variant];
+    return (
+        <section
+            aria-labelledby={headingId}
+            className="flex min-h-0 flex-col gap-0.5 select-none"
+        >
+            <h2
+                id={headingId}
+                className={cn(
+                    "pb-1.5 font-medium text-muted-foreground",
+                    s.heading,
+                )}
+            >
+                Folders
+            </h2>
+            <ul className="flex flex-col gap-0.5 overflow-y-auto">
+                {folders.map((folder) => {
+                    const active = folder.name === selectedFolder;
+                    return (
+                        <li key={folder.name}>
+                            <button
+                                type="button"
+                                onClick={() => onSelectFolder(folder.name)}
+                                aria-current={active ? "page" : undefined}
+                                className={cn(
+                                    "squircle flex w-full items-center rounded-[var(--radius-control)] text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+                                    active ? "bg-accent" : "hover:bg-accent/60",
+                                    s.item,
+                                )}
+                            >
+                                <Folder
+                                    className={cn(
+                                        "size-4.5 shrink-0",
+                                        active
+                                            ? "text-foreground"
+                                            : "text-muted-foreground",
+                                    )}
+                                    aria-hidden="true"
+                                />
+                                <span
+                                    className={cn(
+                                        "min-w-0 flex-1 truncate",
+                                        active
+                                            ? "font-semibold text-strong"
+                                            : "font-medium text-foreground",
+                                        s.label,
+                                    )}
+                                >
+                                    {folder.name}
+                                </span>
+                                <span
+                                    className={cn(
+                                        "text-muted-foreground tabular-nums",
+                                        s.count,
+                                    )}
+                                >
+                                    {folder.count}
+                                </span>
+                            </button>
+                        </li>
+                    );
+                })}
+            </ul>
+        </section>
+    );
+}
+
+/**
  * Desktop sidebar for the dashboard: search, the Library entry, the
  * user's recorders and the account row. Follows the first-run rule:
  * with no recordings the count is hidden, and with no recorders the
@@ -196,6 +295,9 @@ export function LibrarySidebar({
     onEnterSelectFirst,
     searchRef,
     onShowLibrary,
+    folders,
+    selectedFolder,
+    onSelectFolder,
     isAdmin,
     userEmail,
     userName,
@@ -264,8 +366,16 @@ export function LibrarySidebar({
                         recordingCount={recordingCount}
                         onClick={onShowLibrary}
                         variant="sidebar"
+                        active={selectedFolder === null}
                     />
                 </nav>
+
+                <FoldersSection
+                    folders={folders}
+                    selectedFolder={selectedFolder}
+                    onSelectFolder={onSelectFolder}
+                    variant="sidebar"
+                />
 
                 <RecordersSection
                     devices={devices}

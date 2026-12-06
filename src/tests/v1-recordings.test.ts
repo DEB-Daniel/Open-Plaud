@@ -41,6 +41,7 @@ const recording = {
     zonemins: null,
     scene: null,
     isTrash: false,
+    plaudFolder: null,
     waveformPeaks: null,
     deletedAt: null,
     createdAt: now,

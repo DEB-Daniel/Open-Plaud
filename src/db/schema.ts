@@ -299,6 +299,10 @@ export const recordings = pgTable(
         zonemins: integer("zonemins"),
         scene: integer("scene"),
         isTrash: boolean("is_trash").notNull().default(false),
+        // Folder the recording sits in on Plaud (Plaud 4.0 accounts),
+        // encrypted at rest like `filename`. Null when it sits in no
+        // folder or Plaud does not report folders.
+        plaudFolder: text("plaud_folder"),
         // Coarse amplitude peaks for the audio waveform, generated
         // client-side on first listen and POSTed back via
         // /api/recordings/[id]/peaks. Null until the first successful

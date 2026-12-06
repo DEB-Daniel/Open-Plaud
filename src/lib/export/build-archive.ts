@@ -16,6 +16,8 @@ export interface ArchiveResult {
 interface ManifestRecording {
     id: string;
     filename: string;
+    /** Plaud folder the recording sat in, or null. */
+    plaudFolder: string | null;
     startTime: string;
     endTime: string;
     duration: number;
@@ -200,6 +202,9 @@ export async function buildAndUploadExportArchive(input: {
         const entry: ManifestRecording = {
             id: recording.id,
             filename: decryptText(recording.filename),
+            plaudFolder: recording.plaudFolder
+                ? decryptText(recording.plaudFolder)
+                : null,
             startTime: recording.startTime.toISOString(),
             endTime: recording.endTime.toISOString(),
             duration: recording.duration,

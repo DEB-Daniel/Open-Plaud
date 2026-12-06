@@ -24,6 +24,8 @@ import {
 import { flushSync } from "react-dom";
 import { AppVersionLine } from "@/components/app-links";
 import {
+    FoldersSection,
+    type LibraryFolder,
     LibraryNavItem,
     RecordersSection,
 } from "@/components/dashboard/library-sidebar";
@@ -228,6 +230,11 @@ interface PhoneDrawerProps {
     onSearch?: () => void;
     /** Clears search and filters so the full library shows. */
     onShowLibrary: () => void;
+    /** Plaud folders with their recording counts, sorted for display. */
+    folders: LibraryFolder[];
+    /** The folder the list is narrowed to, or null for the whole library. */
+    selectedFolder: string | null;
+    onSelectFolder: (folder: string) => void;
     onOpenSettings: () => void;
     /** Called on touch or focus of Settings so its data can load before the tap. */
     onSettingsIntent: () => void;
@@ -256,6 +263,9 @@ export function PhoneDrawer({
     plaudNeedsReconnect,
     onSearch,
     onShowLibrary,
+    folders,
+    selectedFolder,
+    onSelectFolder,
     onOpenSettings,
     onSettingsIntent,
     onOpenShortcuts,
@@ -349,12 +359,23 @@ export function PhoneDrawer({
                                 <LibraryNavItem
                                     variant="drawer"
                                     recordingCount={recordingCount}
+                                    active={selectedFolder === null}
                                     onClick={() => {
                                         onShowLibrary();
                                         close();
                                     }}
                                 />
                             </nav>
+
+                            <FoldersSection
+                                variant="drawer"
+                                folders={folders}
+                                selectedFolder={selectedFolder}
+                                onSelectFolder={(folder) => {
+                                    onSelectFolder(folder);
+                                    close();
+                                }}
+                            />
 
                             <RecordersSection
                                 variant="drawer"

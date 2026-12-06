@@ -63,6 +63,9 @@ function renderSidebar(props: {
                 onEnterSelectFirst={() => {}}
                 searchRef={createRef<HTMLInputElement>()}
                 onShowLibrary={() => {}}
+                folders={[]}
+                selectedFolder={null}
+                onSelectFolder={() => {}}
                 isAdmin={false}
                 userEmail="kacper@example.com"
                 userName="Kacper Smith"

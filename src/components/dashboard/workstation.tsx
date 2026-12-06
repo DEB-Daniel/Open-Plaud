@@ -12,7 +12,10 @@ import {
     useSyncExternalStore,
 } from "react";
 import { CommandPalette } from "@/components/dashboard/command-palette";
-import { LibrarySidebar } from "@/components/dashboard/library-sidebar";
+import {
+    type LibraryFolder,
+    LibrarySidebar,
+} from "@/components/dashboard/library-sidebar";
 import { PlaudReconnectBanner } from "@/components/dashboard/plaud-reconnect-banner";
 import {
     type LibraryFilter,
@@ -231,6 +234,7 @@ export function Workstation({
     >(() => new Map());
     const [query, setQuery] = useState("");
     const [filter, setFilter] = useState<LibraryFilter>("all");
+    const [selectedFolder, setSelectedFolder] = useState<string | null>(null);
     const sidebarSearchRef = useRef<HTMLInputElement>(null);
     const deviceNames = useMemo(
         () => new Map(devices.map((d) => [d.serialNumber, d.name || d.model])),
@@ -278,6 +282,23 @@ export function Workstation({
         [recordings, hiddenIds, filenameOverrides],
     );
 
+    const folders = useMemo(
+        () => libraryFolders(visibleRecordings),
+        [visibleRecordings],
+    );
+    const activeFolder =
+        selectedFolder !== null &&
+        folders.some((f) => f.name === selectedFolder)
+            ? selectedFolder
+            : null;
+    const listedRecordings = useMemo(
+        () =>
+            activeFolder === null
+                ? visibleRecordings
+                : visibleRecordings.filter((r) => r.folder === activeFolder),
+        [visibleRecordings, activeFolder],
+    );
+
     const currentTranscription = currentRecording
         ? transcriptions.get(currentRecording.id)
         : undefined;
@@ -302,6 +323,25 @@ export function Workstation({
             openRecordingParam() === null;
         writeOpenRecording(recording.id, fromPhoneList ? "push" : "replace");
     }, []);
+
+    const showLibrary = useCallback(() => {
+        setQuery("");
+        setFilter("all");
+        setSelectedFolder(null);
+    }, []);
+
+    // Narrow the list to one folder. On desktop the reader follows to the
+    // folder's newest recording unless the open one is already in it.
+    const selectFolder = useCallback(
+        (folder: string) => {
+            setSelectedFolder(folder);
+            if (!window.matchMedia(DESKTOP_QUERY).matches) return;
+            if (currentRecording?.folder === folder) return;
+            const first = visibleRecordings.find((r) => r.folder === folder);
+            if (first) selectRecording(first);
+        },
+        [currentRecording?.folder, visibleRecordings, selectRecording],
+    );
 
     const backToList = useCallback(() => {
         if (window.history.state?.[LIST_BELOW] === true) back();
@@ -593,10 +633,10 @@ export function Workstation({
             const wasCurrent = currentRecording?.id === id;
             const wasOpen = openRecordingParam() === id;
             if (wasCurrent) {
-                const idx = visibleRecordings.findIndex((r) => r.id === id);
+                const idx = listedRecordings.findIndex((r) => r.id === id);
                 const next =
-                    visibleRecordings[idx + 1] ??
-                    visibleRecordings[idx - 1] ??
+                    listedRecordings[idx + 1] ??
+                    listedRecordings[idx - 1] ??
                     null;
                 setCurrentRecording(next);
                 if (wasOpen) writeOpenRecording(next?.id ?? null, "replace");
@@ -625,7 +665,7 @@ export function Workstation({
                 throw err;
             }
         },
-        [currentRecording, visibleRecordings, refresh, snapshotList],
+        [currentRecording, listedRecordings, refresh, snapshotList],
     );
 
     const handleRenamed = useCallback(
@@ -686,10 +726,10 @@ export function Workstation({
                     onQueryChange={setQuery}
                     onEnterSelectFirst={() => listRef.current?.selectFirst()}
                     searchRef={sidebarSearchRef}
-                    onShowLibrary={() => {
-                        setQuery("");
-                        setFilter("all");
-                    }}
+                    onShowLibrary={showLibrary}
+                    folders={folders}
+                    selectedFolder={activeFolder}
+                    onSelectFolder={selectFolder}
                     isAdmin={isAdmin}
                     userEmail={userEmail}
                     userName={userName}
@@ -720,10 +760,10 @@ export function Workstation({
                             onSearch: isEmpty
                                 ? undefined
                                 : () => listRef.current?.focusSearch(),
-                            onShowLibrary: () => {
-                                setQuery("");
-                                setFilter("all");
-                            },
+                            onShowLibrary: showLibrary,
+                            folders,
+                            selectedFolder: activeFolder,
+                            onSelectFolder: selectFolder,
                             onOpenSettings: openSettings,
                             onSettingsIntent: prefetchSettings,
                             onOpenShortcuts: () => setShortcutsOpen(true),
@@ -776,7 +816,7 @@ export function Workstation({
                             >
                                 <RecordingList
                                     ref={listRef}
-                                    recordings={visibleRecordings}
+                                    recordings={listedRecordings}
                                     transcriptions={transcriptions}
                                     currentRecording={currentRecording}
                                     pendingUploads={shownPendingUploads}
@@ -863,7 +903,7 @@ export function Workstation({
                                         : null
                                 }
                                 isCurrentTranscribing={isCurrentTranscribing}
-                                visibleRecordings={visibleRecordings}
+                                visibleRecordings={listedRecordings}
                                 onTranscribe={handleTranscribe}
                                 onTranscribeComplete={refresh}
                                 onSelectRecording={selectRecording}
@@ -918,6 +958,23 @@ export function Workstation({
             />
         </>
     );
+}
+
+/** Plaud folders of the given recordings with counts, sorted by name. */
+export function libraryFolders(recordings: Recording[]): LibraryFolder[] {
+    const counts = new Map<string, number>();
+    for (const recording of recordings) {
+        if (!recording.folder) continue;
+        counts.set(recording.folder, (counts.get(recording.folder) ?? 0) + 1);
+    }
+    return [...counts]
+        .map(([name, count]) => ({ name, count }))
+        .sort((a, b) =>
+            a.name.localeCompare(b.name, undefined, {
+                numeric: true,
+                sensitivity: "base",
+            }),
+        );
 }
 
 /** The one-time greeting after sign-up: "Welcome to Open Plaud, Maya". */
