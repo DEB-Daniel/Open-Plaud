@@ -23,7 +23,8 @@ import { env } from "@/lib/env";
 import { createUserStorageProvider } from "@/lib/storage/factory";
 import { toExportMp3 } from "@/lib/transcription/ffmpeg";
 
-const MANIFEST_NAME = ".riffado-export.json";
+const MANIFEST_NAME = ".open-plaud-export.json";
+const LEGACY_MANIFEST_NAME = ".riffado-export.json";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 interface ManifestEntry {
@@ -126,6 +127,11 @@ function recordingTitle(stored: string): string {
 }
 
 async function readManifest(dir: string): Promise<Manifest> {
+    const manifestPath = join(dir, MANIFEST_NAME);
+    const legacyPath = join(dir, LEGACY_MANIFEST_NAME);
+    if (!(await fileExists(manifestPath)) && (await fileExists(legacyPath))) {
+        await rename(legacyPath, manifestPath);
+    }
     let raw: string;
     try {
         raw = await readFile(join(dir, MANIFEST_NAME), "utf8");

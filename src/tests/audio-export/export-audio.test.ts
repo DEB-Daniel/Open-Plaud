@@ -1,4 +1,11 @@
-import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import {
+    mkdtemp,
+    readdir,
+    readFile,
+    rename,
+    rm,
+    writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -136,7 +143,7 @@ describe("exportRecordingsForUser", () => {
     let dir: string;
 
     beforeEach(async () => {
-        dir = await mkdtemp(join(tmpdir(), "riffado-export-test-"));
+        dir = await mkdtemp(join(tmpdir(), "open-plaud-export-test-"));
         mocks.env.AUDIO_EXPORT_DIR = dir;
         mocks.env.AUDIO_EXPORT_TIMEZONE = "Europe/Berlin";
         mocks.env.IS_HOSTED = false;
@@ -195,7 +202,7 @@ describe("exportRecordingsForUser", () => {
         expect(result).toEqual({ exported: 3, moved: 0, failed: 0 });
         const names = (await readdir(dir)).sort();
         expect(names).toEqual([
-            ".riffado-export.json",
+            ".open-plaud-export.json",
             "2026-10-12_10-15.mp3",
             "2026-10-12_10-15_2.mp3",
             "2026-10-13_14-00.mp3",
@@ -260,7 +267,7 @@ describe("exportRecordingsForUser", () => {
 
         expect(result).toEqual({ exported: 2, moved: 0, failed: 1 });
         const manifest = JSON.parse(
-            await readFile(join(dir, ".riffado-export.json"), "utf8"),
+            await readFile(join(dir, ".open-plaud-export.json"), "utf8"),
         );
         expect(Object.keys(manifest.entries).sort()).toEqual([
             "rec-b",
@@ -268,8 +275,22 @@ describe("exportRecordingsForUser", () => {
         ]);
     });
 
+    it("takes over a manifest written under the old name", async () => {
+        await exportRecordingsForUser("user-1");
+        await rename(
+            join(dir, ".open-plaud-export.json"),
+            join(dir, ".riffado-export.json"),
+        );
+
+        const result = await exportRecordingsForUser("user-1");
+
+        expect(result).toEqual({ exported: 0, moved: 0, failed: 0 });
+        expect(await readdir(dir)).toContain(".open-plaud-export.json");
+        expect(await readdir(dir)).not.toContain(".riffado-export.json");
+    });
+
     it("refuses to run over a corrupt manifest", async () => {
-        await writeFile(join(dir, ".riffado-export.json"), "{}");
+        await writeFile(join(dir, ".open-plaud-export.json"), "{}");
 
         await expect(exportRecordingsForUser("user-1")).rejects.toThrow(
             /not a valid manifest/,
@@ -320,7 +341,7 @@ describe("exportRecordingsForUser", () => {
 
             expect(result).toEqual({ exported: 3, moved: 0, failed: 0 });
             expect((await readdir(dir)).sort()).toEqual([
-                ".riffado-export.json",
+                ".open-plaud-export.json",
                 "2026-10-13_14-00.mp3",
                 "Analysis 1",
             ]);
@@ -340,7 +361,7 @@ describe("exportRecordingsForUser", () => {
 
             expect(result).toEqual({ exported: 0, moved: 1, failed: 0 });
             expect((await readdir(dir)).sort()).toEqual([
-                ".riffado-export.json",
+                ".open-plaud-export.json",
                 "2026-10-13_14-00.mp3",
                 "Analysis 1",
             ]);
@@ -348,7 +369,7 @@ describe("exportRecordingsForUser", () => {
                 "2026-10-12_10-15.mp3",
             ]);
             const manifest = JSON.parse(
-                await readFile(join(dir, ".riffado-export.json"), "utf8"),
+                await readFile(join(dir, ".open-plaud-export.json"), "utf8"),
             );
             expect(manifest.entries["rec-a"].file).toBe(
                 "Analysis 1/2026-10-12_10-15.mp3",

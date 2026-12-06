@@ -48,8 +48,8 @@ Ab jetzt synchronisiert Open Plaud alle 5 Minuten im Hintergrund, auch ohne geö
 - **Dateiname:** Startzeit in deutscher Zeit, `JJJJ-MM-TT_HH-MM.mp3`. Zwei Aufnahmen in derselben Minute heißen `..._2.mp3`.
 - **Tags:** Titel und Datum der Aufnahme stehen als ID3-Tags in der Datei und sind im Player sichtbar.
 - **Format:** Mono-MP3 mit 64 kbit/s, etwa 29 MB pro Stunde. Liefert Plaud schon MP3, wird die Datei nicht neu codiert.
-- **Nur einmal:** Die Datei `.riffado-export.json` im Ordner merkt sich, was schon exportiert ist. Du kannst MP3s also verschieben oder löschen, sie kommen nicht wieder. Änderst du eine Aufnahme in Plaud, wird ihre Datei neu geschrieben.
-- **Alles neu exportieren:** `.riffado-export.json` löschen.
+- **Nur einmal:** Die Datei `.open-plaud-export.json` im Ordner merkt sich, was schon exportiert ist. Du kannst MP3s also verschieben oder löschen, sie kommen nicht wieder. Änderst du eine Aufnahme in Plaud, wird ihre Datei neu geschrieben.
+- **Alles neu exportieren:** `.open-plaud-export.json` löschen.
 - Im Papierkorb von Plaud liegende oder in Open Plaud gelöschte Aufnahmen werden nicht exportiert.
 
 ## Nach Kalender sortieren
