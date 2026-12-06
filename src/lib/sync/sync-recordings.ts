@@ -10,6 +10,7 @@ import {
     users,
 } from "@/db/schema";
 import { sniffAudio } from "@/lib/audio/sniff";
+import { scheduleAudioExport } from "@/lib/audio-export/export-audio";
 import { encryptText } from "@/lib/encryption/fields";
 import { isHostedLockedOut } from "@/lib/entitlements";
 import { env } from "@/lib/env";
@@ -1024,6 +1025,8 @@ async function runSyncRecordingsForUser(userId: string): Promise<SyncResult> {
                     eq(plaudConnections.userId, userId),
                 ),
             );
+
+        scheduleAudioExport(userId);
 
         if (
             context.emailNotifications &&

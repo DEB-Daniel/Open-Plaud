@@ -18,20 +18,25 @@ Kurz, prägnant und auf Deutsch.
 - Kostenlose Wege, die riffado schon hat: Browser-Transkription (Transformers.js) und jeder OpenAI-kompatible lokale Server.
 - **Keine bezahlten APIs** (kein OpenAI, ElevenLabs o. Ä. mit Kosten).
 
-## Gewünschte Erweiterung
+## MP3-Export (umgesetzt)
 
-MP3 automatisch in einen festen Ordner exportieren, Dateiname `JJJJ-MM-TT_HH-MM.mp3` (Startzeit der Aufnahme). Kann riffado bisher nicht.
+Jede synchronisierte Aufnahme landet zusätzlich als MP3 in `AUDIO_EXPORT_DIR`, Dateiname `JJJJ-MM-TT_HH-MM.mp3` (Startzeit, `_2` bei Kollision), mit Titel und Datum als ID3-Tags.
 
-Einstiegspunkte: `src/lib/sync/` (Sync-Worker), `src/lib/storage/local-storage.ts`, `src/lib/export/`, `src/lib/transcription/ffmpeg.ts`.
+- Code: `src/lib/audio-export/export-audio.ts`, ausgelöst am Ende von `runSyncRecordingsForUser` (`scheduleAudioExport`), ffmpeg-Aufruf `toExportMp3` in `src/lib/transcription/ffmpeg.ts`. Tests: `src/tests/audio-export/`.
+- Env: `AUDIO_EXPORT_DIR`, `AUDIO_EXPORT_TIMEZONE`, `AUDIO_EXPORT_BITRATE_KBPS` (`src/lib/env.ts`). Inaktiv ohne Ordner und bei `IS_HOSTED=true`.
+- Kein Schema-Change: `.riffado-export.json` im Export-Ordner merkt sich Recording-ID, Datei und Plaud-Version.
+- Betrieb: `docker-compose.fork.yml` (baut das Image aus diesem Repo, das GHCR-Image hat den Export nicht) und `scripts/fork-setup.ps1`. Anleitung: `docs/FORK-SETUP.md`.
 
 ## Umgebung
 
 - Windows 11, PowerShell 5.1, Docker Desktop.
 - Befehle für Daniel in PowerShell-5.1-Syntax angeben (kein `&&`, stattdessen `;`).
-- Betrieb per `docker-compose.yml`, siehe `docs/DEPLOYMENT.md` und `docs/DEVELOPMENT.md`.
+- Betrieb per `docker compose -f docker-compose.yml -f docker-compose.fork.yml`, siehe `docs/FORK-SETUP.md`.
 
 ## Build und Test
 
+- Node und pnpm sind lokal nicht installiert. Checks laufen in einem Container `node:22.20.0-bookworm-slim` mit `corepack prepare pnpm@11.7.0`. Das Repo hat CRLF-Zeilenenden im Arbeitsbaum, Biome vorher auf LF umstellen (`dos2unix`), sonst meldet es jede Datei.
+- Für `pnpm type-check` vorher `pnpm exec fumadocs-mdx` ausführen und `.source` nach `src/.source` legen.
 - `pnpm install`
 - `pnpm format-and-lint:fix` und `pnpm type-check` nach Codeänderungen
 - `pnpm test` (Vitest)

@@ -56,3 +56,6 @@ plans/
 # bun (we use pnpm; bun is only a runtime for scripts/tests)
 bun.lock
 /src/.source
+
+# audio export (docker-compose.fork.yml)
+/exports

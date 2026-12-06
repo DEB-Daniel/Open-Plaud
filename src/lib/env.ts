@@ -16,6 +16,15 @@ const optionalStrictBoolean = z
         return z.NEVER;
     });
 
+function isValidTimeZone(timeZone: string): boolean {
+    try {
+        new Intl.DateTimeFormat("en-US", { timeZone });
+        return true;
+    } catch {
+        return false;
+    }
+}
+
 const baseEnvSchema = z.object({
     /** True for the Riffado-operated hosted instance; default false (self-host). */
     IS_HOSTED: z
@@ -83,6 +92,43 @@ const baseEnvSchema = z.object({
     S3_REGION: z.string().optional(),
     S3_ACCESS_KEY_ID: z.string().optional(),
     S3_SECRET_ACCESS_KEY: z.string().optional(),
+
+    /**
+     * Folder that receives an MP3 copy of every synced recording, named by
+     * its start time (`YYYY-MM-DD_HH-MM.mp3`). Unset (default) disables the
+     * export. Ignored when IS_HOSTED=true.
+     */
+    AUDIO_EXPORT_DIR: z
+        .string()
+        .optional()
+        .transform((val) => {
+            const trimmed = val?.trim();
+            return trimmed ? trimmed : undefined;
+        }),
+
+    /**
+     * IANA time zone for export filenames (e.g. `Europe/Berlin`). Unset uses
+     * the offset Plaud stored with the recording, or UTC when none is known.
+     */
+    AUDIO_EXPORT_TIMEZONE: z
+        .string()
+        .optional()
+        .transform((val) => {
+            const trimmed = val?.trim();
+            return trimmed ? trimmed : undefined;
+        })
+        .refine((val) => val === undefined || isValidTimeZone(val), {
+            message:
+                "AUDIO_EXPORT_TIMEZONE must be an IANA time zone such as Europe/Berlin",
+        }),
+
+    /** Bitrate of re-encoded export MP3s (mono). Default 64, range 16..320. */
+    AUDIO_EXPORT_BITRATE_KBPS: z
+        .string()
+        .regex(/^\d+$/, "AUDIO_EXPORT_BITRATE_KBPS must be a positive integer")
+        .optional()
+        .transform((val) => (val ? Number(val) : 64))
+        .pipe(z.number().int().min(16).max(320)),
 
     /**
      * Optional Webshare API key. When set, Plaud-bound outbound requests are
@@ -786,6 +832,9 @@ function validateEnv(): Env {
             S3_REGION: process.env.S3_REGION,
             S3_ACCESS_KEY_ID: process.env.S3_ACCESS_KEY_ID,
             S3_SECRET_ACCESS_KEY: process.env.S3_SECRET_ACCESS_KEY,
+            AUDIO_EXPORT_DIR: process.env.AUDIO_EXPORT_DIR,
+            AUDIO_EXPORT_TIMEZONE: process.env.AUDIO_EXPORT_TIMEZONE,
+            AUDIO_EXPORT_BITRATE_KBPS: process.env.AUDIO_EXPORT_BITRATE_KBPS,
             WEBSHARE_API_KEY: process.env.WEBSHARE_API_KEY,
             PLAUD_PROXY_SCOPE: process.env.PLAUD_PROXY_SCOPE,
             PLAUD_SYNC_RATE_LIMIT_PER_MINUTE:

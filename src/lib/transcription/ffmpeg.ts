@@ -127,6 +127,43 @@ export async function* transcodeToMp3Segments(
     }
 }
 
+export interface ExportMp3Options {
+    /** Keep the MP3 stream as is instead of re-encoding (source is MP3). */
+    copy: boolean;
+    /** Mono bitrate used when re-encoding. */
+    bitrateKbps: number;
+    /** ID3 tags; empty values are skipped. */
+    tags: Record<string, string>;
+}
+
+/** MP3 with ID3v2.3 tags for the audio export folder; re-encodes to mono unless `copy`. */
+export function toExportMp3(
+    input: Buffer,
+    options: ExportMp3Options,
+): Promise<Buffer> {
+    const codecArgs = options.copy
+        ? ["-c:a", "copy"]
+        : ["-ac", "1", "-c:a", "libmp3lame", "-b:a", `${options.bitrateKbps}k`];
+    const tagArgs = Object.entries(options.tags).flatMap(([key, value]) =>
+        value ? ["-metadata", `${key}=${value}`] : [],
+    );
+    return runFfmpeg(input, [
+        ...ffmpegInputArgs(),
+        "-map",
+        "0:a:0",
+        "-vn",
+        "-map_metadata",
+        "-1",
+        ...codecArgs,
+        ...tagArgs,
+        "-id3v2_version",
+        "3",
+        "-f",
+        "mp3",
+        "pipe:1",
+    ]);
+}
+
 function mp3Args(): string[] {
     return [...ffmpegInputArgs(), ...mp3EncodingArgs(), "-f", "mp3", "pipe:1"];
 }
