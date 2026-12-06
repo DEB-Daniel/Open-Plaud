@@ -8,12 +8,14 @@ const mocks = vi.hoisted(() => ({
         AUDIO_EXPORT_DIR: undefined as string | undefined,
         AUDIO_EXPORT_TIMEZONE: undefined as string | undefined,
         AUDIO_EXPORT_BITRATE_KBPS: 64,
+        AUDIO_EXPORT_CALENDAR_URLS: [] as string[],
         IS_HOSTED: false,
     },
     rows: [] as Array<{
         id: string;
         filename: string;
         startTime: Date;
+        endTime: Date;
         timezone: number | null;
         zonemins: number | null;
         storagePath: string;
@@ -71,6 +73,7 @@ vi.mock("@/lib/encryption/fields", () => ({
     },
 }));
 
+import { clearCalendarCache } from "@/lib/audio-export/calendar";
 import {
     allocateExportName,
     exportRecordingsForUser,
@@ -79,6 +82,8 @@ import {
     scheduleAudioExport,
     waitForAudioExportIdle,
 } from "@/lib/audio-export/export-audio";
+
+import { LECTURE_ICS } from "./fixtures";
 
 const OGG = Buffer.concat([Buffer.from("OggS"), Buffer.from("OpusHead")]);
 const MP3 = Buffer.from("ID3original");
@@ -145,6 +150,9 @@ describe("exportRecordingsForUser", () => {
                 id: "rec-a",
                 filename: "enc:Analysis 1",
                 startTime: new Date("2026-10-12T08:15:00Z"),
+                endTime: new Date(
+                    new Date("2026-10-12T08:15:00Z").getTime() + 90 * 60_000,
+                ),
                 timezone: 2,
                 zonemins: 0,
                 storagePath: "u/a.ogg",
@@ -154,6 +162,9 @@ describe("exportRecordingsForUser", () => {
                 id: "rec-b",
                 filename: "Lineare Algebra",
                 startTime: new Date("2026-10-12T08:15:30Z"),
+                endTime: new Date(
+                    new Date("2026-10-12T08:15:30Z").getTime() + 90 * 60_000,
+                ),
                 timezone: 2,
                 zonemins: 0,
                 storagePath: "u/b.mp3",
@@ -163,6 +174,9 @@ describe("exportRecordingsForUser", () => {
                 id: "rec-c",
                 filename: "broken",
                 startTime: new Date("2026-10-13T12:00:00Z"),
+                endTime: new Date(
+                    new Date("2026-10-13T12:00:00Z").getTime() + 90 * 60_000,
+                ),
                 timezone: null,
                 zonemins: null,
                 storagePath: "u/c.ogg",
@@ -178,7 +192,7 @@ describe("exportRecordingsForUser", () => {
     it("writes one MP3 per recording, named by local start time", async () => {
         const result = await exportRecordingsForUser("user-1");
 
-        expect(result).toEqual({ exported: 3, failed: 0 });
+        expect(result).toEqual({ exported: 3, moved: 0, failed: 0 });
         const names = (await readdir(dir)).sort();
         expect(names).toEqual([
             ".riffado-export.json",
@@ -210,7 +224,7 @@ describe("exportRecordingsForUser", () => {
 
         const result = await exportRecordingsForUser("user-1");
 
-        expect(result).toEqual({ exported: 0, failed: 0 });
+        expect(result).toEqual({ exported: 0, moved: 0, failed: 0 });
         expect(mocks.toExportMp3).not.toHaveBeenCalled();
     });
 
@@ -221,7 +235,7 @@ describe("exportRecordingsForUser", () => {
 
         const result = await exportRecordingsForUser("user-1");
 
-        expect(result).toEqual({ exported: 1, failed: 0 });
+        expect(result).toEqual({ exported: 1, moved: 0, failed: 0 });
         expect(
             (await readFile(join(dir, "2026-10-12_10-15_2.mp3"))).toString(),
         ).toBe("ID3|copy|Lineare Algebra|2026-10-12|ID3edited");
@@ -244,7 +258,7 @@ describe("exportRecordingsForUser", () => {
 
         const result = await exportRecordingsForUser("user-1");
 
-        expect(result).toEqual({ exported: 2, failed: 1 });
+        expect(result).toEqual({ exported: 2, moved: 0, failed: 1 });
         const manifest = JSON.parse(
             await readFile(join(dir, ".riffado-export.json"), "utf8"),
         );
@@ -267,6 +281,7 @@ describe("exportRecordingsForUser", () => {
         expect(isAudioExportEnabled()).toBe(false);
         expect(await exportRecordingsForUser("user-1")).toEqual({
             exported: 0,
+            moved: 0,
             failed: 0,
         });
 
@@ -281,5 +296,94 @@ describe("exportRecordingsForUser", () => {
         await waitForAudioExportIdle();
 
         expect((await readdir(dir)).length).toBe(4);
+    });
+
+    describe("with a calendar", () => {
+        const CALENDAR_URL = "https://calendar.example/private-x/basic.ics";
+        const fetchMock = vi.fn();
+
+        beforeEach(() => {
+            clearCalendarCache();
+            mocks.env.AUDIO_EXPORT_CALENDAR_URLS = [CALENDAR_URL];
+            fetchMock.mockReset();
+            fetchMock.mockImplementation(async () => new Response(LECTURE_ICS));
+            vi.stubGlobal("fetch", fetchMock);
+        });
+
+        afterEach(() => {
+            mocks.env.AUDIO_EXPORT_CALENDAR_URLS = [];
+            vi.unstubAllGlobals();
+        });
+
+        it("sorts recordings into one folder per event", async () => {
+            const result = await exportRecordingsForUser("user-1");
+
+            expect(result).toEqual({ exported: 3, moved: 0, failed: 0 });
+            expect((await readdir(dir)).sort()).toEqual([
+                ".riffado-export.json",
+                "2026-10-13_14-00.mp3",
+                "Analysis 1",
+            ]);
+            expect((await readdir(join(dir, "Analysis 1"))).sort()).toEqual([
+                "2026-10-12_10-15.mp3",
+                "2026-10-12_10-15_2.mp3",
+            ]);
+        });
+
+        it("moves top-level files once a matching event exists", async () => {
+            mocks.env.AUDIO_EXPORT_CALENDAR_URLS = [];
+            await exportRecordingsForUser("user-1");
+            mocks.env.AUDIO_EXPORT_CALENDAR_URLS = [CALENDAR_URL];
+            await rm(join(dir, "2026-10-12_10-15_2.mp3"));
+
+            const result = await exportRecordingsForUser("user-1");
+
+            expect(result).toEqual({ exported: 0, moved: 1, failed: 0 });
+            expect((await readdir(dir)).sort()).toEqual([
+                ".riffado-export.json",
+                "2026-10-13_14-00.mp3",
+                "Analysis 1",
+            ]);
+            expect(await readdir(join(dir, "Analysis 1"))).toEqual([
+                "2026-10-12_10-15.mp3",
+            ]);
+            const manifest = JSON.parse(
+                await readFile(join(dir, ".riffado-export.json"), "utf8"),
+            );
+            expect(manifest.entries["rec-a"].file).toBe(
+                "Analysis 1/2026-10-12_10-15.mp3",
+            );
+            expect(await exportRecordingsForUser("user-1")).toEqual({
+                exported: 0,
+                moved: 0,
+                failed: 0,
+            });
+        });
+
+        it("rewrites an edited recording inside its event folder", async () => {
+            await exportRecordingsForUser("user-1");
+            mocks.rows[0].plaudVersion = "2";
+
+            expect(await exportRecordingsForUser("user-1")).toEqual({
+                exported: 1,
+                moved: 0,
+                failed: 0,
+            });
+            expect(await readdir(join(dir, "Analysis 1"))).toHaveLength(2);
+        });
+
+        it("exports into the top level when the calendar is unreachable", async () => {
+            vi.spyOn(console, "error").mockImplementation(() => {});
+            fetchMock.mockImplementation(
+                async () => new Response("down", { status: 503 }),
+            );
+
+            const result = await exportRecordingsForUser("user-1");
+
+            expect(result).toEqual({ exported: 3, moved: 0, failed: 0 });
+            expect(
+                (await readdir(dir)).filter((n) => n.endsWith(".mp3")),
+            ).toHaveLength(3);
+        });
     });
 });

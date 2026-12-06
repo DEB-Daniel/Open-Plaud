@@ -17,5 +17,6 @@ services:
       AUDIO_EXPORT_DIR: /app/exports
       AUDIO_EXPORT_TIMEZONE: ${AUDIO_EXPORT_TIMEZONE:-Europe/Berlin}
       AUDIO_EXPORT_BITRATE_KBPS: ${AUDIO_EXPORT_BITRATE_KBPS:-64}
+      AUDIO_EXPORT_CALENDAR_URLS: ${AUDIO_EXPORT_CALENDAR_URLS:-}
     volumes:
       - ${AUDIO_EXPORT_HOST_DIR:-./exports}:/app/exports

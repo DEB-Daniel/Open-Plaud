@@ -52,6 +52,46 @@ Ab jetzt synchronisiert Riffado alle 5 Minuten im Hintergrund, auch ohne geöffn
 - **Alles neu exportieren:** `.riffado-export.json` löschen.
 - Im Papierkorb von Plaud liegende oder in Riffado gelöschte Aufnahmen werden nicht exportiert.
 
+## Nach Kalender sortieren
+
+Mit deinem Kalender landet jede Aufnahme, die während eines Termins entsteht, in einem Ordner mit dem Namen des Termins:
+
+```
+Plaud-Export\
+├── Analysis 1\
+│   ├── 2026-10-12_10-15.mp3
+│   └── 2026-10-19_10-15.mp3
+├── Lineare Algebra\
+│   └── 2026-10-13_08-30.mp3
+└── 2026-10-14_19-02.mp3      (kein Termin)
+```
+
+- **Zuordnung:** Eine Aufnahme gehört zu dem Termin, mit dem sie sich am längsten überschneidet. Die Überschneidung muss mindestens die Hälfte der Aufnahme oder die Hälfte des Termins abdecken. Wer fünf Minuten früher startet oder später einsteigt, landet also trotzdem im richtigen Ordner.
+- **Kalenderarten:** Serientermine, ausgefallene und verschobene Einzeltermine werden berücksichtigt. Ganztägige Termine werden ignoriert.
+- **Nachträglich:** Trägst du einen Termin erst später ein oder richtest den Kalender erst nach dem ersten Export ein, wandern die passenden MP3s beim nächsten Sync aus dem Hauptordner in den Fach-Ordner. Dateien, die schon in einem Unterordner liegen, werden nie verschoben.
+
+### iCal-Adresse aus Google Kalender holen
+
+1. Am PC [calendar.google.com](https://calendar.google.com) öffnen.
+2. Links unter „Meine Kalender“ beim gewünschten Kalender auf die drei Punkte, dann „Einstellungen und Freigabe“.
+3. Ganz unten bei „Kalender integrieren“ die **Privatadresse im iCal-Format** kopieren.
+4. `.env` im Ordner `Open-Plaud` mit dem Editor öffnen (`notepad .env`) und diese Zeile ergänzen:
+   ```
+   AUDIO_EXPORT_CALENDAR_URLS=https://calendar.google.com/calendar/ical/.../private-.../basic.ics
+   ```
+   Mehrere Kalender durch Komma trennen.
+5. `scripts\fork-setup.ps1` erneut ausführen.
+
+Die Privatadresse ist wie ein Passwort: Wer sie hat, kann deinen Kalender lesen. Teile sie nicht und committe die `.env` nie. Falls sie doch einmal herausgeht, setzt du sie an derselben Stelle in Google Kalender zurück.
+
+### Termine aus dem Samsung-Konto
+
+Für Kalender im Samsung-Konto gibt es keine iCal-Adresse. Verschiebe die Vorlesungen in einen Google-Kalender:
+
+1. Am besten auf [calendar.google.com](https://calendar.google.com) einen eigenen Kalender „Vorlesungen“ anlegen (links bei „Weitere Kalender“ auf „+“, dann „Neuen Kalender erstellen“).
+2. In der Samsung-Kalender-App einen Vorlesungstermin öffnen, „Bearbeiten“, oben den Kalender antippen und „Vorlesungen“ (Google) wählen. Bei Serien „Alle Termine“ wählen.
+3. Taucht der neue Kalender in der App nicht auf: Menü (≡), Zahnrad, „Kalender verwalten“, dort das Google-Konto synchronisieren.
+
 ## Alltag
 
 | Aufgabe | Befehl (im Ordner `Open-Plaud`) |
@@ -61,7 +101,7 @@ Ab jetzt synchronisiert Riffado alle 5 Minuten im Hintergrund, auch ohne geöffn
 | Update auf neuen Stand | `git pull`, dann `scripts\fork-setup.ps1` erneut ausführen |
 | Logs ansehen | `docker compose logs -f app` |
 
-Export-Meldungen erscheinen in den Logs als `[audio-export] exported=... failed=...`.
+Export-Meldungen erscheinen in den Logs als `[audio-export] exported=... moved=... failed=...`. Kann Riffado einen Kalender nicht abrufen, steht dort `calendar 1 of 1 failed`. Die Aufnahmen landen dann vorerst im Hauptordner und werden später einsortiert.
 
 `down` behält deine Daten. Lösche nie die Docker-Volumes (`down -v`), sonst sind Konto, Aufnahmen und Transkripte weg. Die MP3s im Export-Ordner bleiben in jedem Fall erhalten.
 
@@ -72,5 +112,6 @@ Export-Meldungen erscheinen in den Logs als `[audio-export] exported=... failed=
 | `AUDIO_EXPORT_HOST_DIR` | Export-Ordner auf dem PC | `Dokumente\Plaud-Export` |
 | `AUDIO_EXPORT_TIMEZONE` | Zeitzone für Dateinamen | `Europe/Berlin` |
 | `AUDIO_EXPORT_BITRATE_KBPS` | Bitrate beim Neucodieren (16 bis 320) | `64` |
+| `AUDIO_EXPORT_CALENDAR_URLS` | Private iCal-Adressen, durch Komma getrennt | leer (keine Sortierung) |
 
 Nach einer Änderung `scripts\fork-setup.ps1` erneut ausführen.

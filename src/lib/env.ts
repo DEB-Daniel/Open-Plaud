@@ -122,6 +122,26 @@ const baseEnvSchema = z.object({
                 "AUDIO_EXPORT_TIMEZONE must be an IANA time zone such as Europe/Berlin",
         }),
 
+    /**
+     * iCalendar feeds (comma- or whitespace-separated `https://` or
+     * `webcal://` URLs) for the audio export. A recording that overlaps a
+     * calendar event is exported into a subfolder named after the event.
+     * The URLs are secrets and never logged.
+     */
+    AUDIO_EXPORT_CALENDAR_URLS: z
+        .string()
+        .optional()
+        .transform((val) =>
+            (val ?? "")
+                .split(/[\s,]+/)
+                .filter(Boolean)
+                .map((url) => url.replace(/^webcal:\/\//i, "https://")),
+        )
+        .refine((urls) => urls.every((url) => /^https?:\/\/\S+$/i.test(url)), {
+            message:
+                "AUDIO_EXPORT_CALENDAR_URLS must contain only http(s):// or webcal:// URLs",
+        }),
+
     /** Bitrate of re-encoded export MP3s (mono). Default 64, range 16..320. */
     AUDIO_EXPORT_BITRATE_KBPS: z
         .string()
@@ -834,6 +854,7 @@ function validateEnv(): Env {
             S3_SECRET_ACCESS_KEY: process.env.S3_SECRET_ACCESS_KEY,
             AUDIO_EXPORT_DIR: process.env.AUDIO_EXPORT_DIR,
             AUDIO_EXPORT_TIMEZONE: process.env.AUDIO_EXPORT_TIMEZONE,
+            AUDIO_EXPORT_CALENDAR_URLS: process.env.AUDIO_EXPORT_CALENDAR_URLS,
             AUDIO_EXPORT_BITRATE_KBPS: process.env.AUDIO_EXPORT_BITRATE_KBPS,
             WEBSHARE_API_KEY: process.env.WEBSHARE_API_KEY,
             PLAUD_PROXY_SCOPE: process.env.PLAUD_PROXY_SCOPE,

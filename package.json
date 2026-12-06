@@ -68,6 +68,7 @@
         "fumadocs-core": "^16.8.10",
         "fumadocs-mdx": "^15.0.4",
         "fumadocs-ui": "^16.8.10",
+        "ical.js": "2.2.1",
         "lucide-react": "^0.554.0",
         "music-metadata": "^11.12.3",
         "nanoid": "^5.1.6",

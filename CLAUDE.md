@@ -24,7 +24,8 @@ Jede synchronisierte Aufnahme landet zusätzlich als MP3 in `AUDIO_EXPORT_DIR`, 
 
 - Code: `src/lib/audio-export/export-audio.ts`, ausgelöst am Ende von `runSyncRecordingsForUser` (`scheduleAudioExport`), ffmpeg-Aufruf `toExportMp3` in `src/lib/transcription/ffmpeg.ts`. Tests: `src/tests/audio-export/`.
 - Env: `AUDIO_EXPORT_DIR`, `AUDIO_EXPORT_TIMEZONE`, `AUDIO_EXPORT_BITRATE_KBPS` (`src/lib/env.ts`). Inaktiv ohne Ordner und bei `IS_HOSTED=true`.
-- Kein Schema-Change: `.riffado-export.json` im Export-Ordner merkt sich Recording-ID, Datei und Plaud-Version.
+- Kein Schema-Change: `.riffado-export.json` im Export-Ordner merkt sich Recording-ID, Datei (relativ, `Ordner/Name.mp3`) und Plaud-Version.
+- Kalender: `AUDIO_EXPORT_CALENDAR_URLS` (private iCal-Feeds, Geheimnisse, nie loggen). `src/lib/audio-export/calendar.ts` mit `ical.js` (Serien, EXDATE, verschobene Termine). Aufnahme mit Termin-Überschneidung landet in `<Termin>/`, Dateien im Hauptordner werden nachträglich einsortiert, Unterordner nie angefasst. Daniels Termine liegen teils im Samsung-Konto (kein iCal), teils bei Google.
 - Betrieb: `docker-compose.fork.yml` (baut das Image aus diesem Repo, das GHCR-Image hat den Export nicht) und `scripts/fork-setup.ps1`. Anleitung: `docs/FORK-SETUP.md`.
 
 ## Umgebung
